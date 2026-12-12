@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SIGAA Modernizado</title>
+    <style>
+      /* espelha THEME_TOKENS de src/ui/design-tokens.ts */
+      :root {
+        --bg-app: #f4f0ea;
+        --bg-surface: #faf7f2;
+        --bg-surface-low: #ebe5dc;
+        --bg-elevated: #ffffff;
+        --border: rgba(120, 105, 88, 0.22);
+        --text-primary: #1f1b17;
+        --text-muted: #675b50;
+        --accent: #9a5a0e;
+        --accent-hover: #7f4a0b;
+        --on-accent: #ffffff;
+        --accent-soft: rgba(154, 90, 14, 0.12);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg-app: #100e0c;
+          --bg-surface: #211f1d;
+          --bg-surface-low: #1d1b19;
+          --bg-elevated: #2c2927;
+          --border: rgba(158, 142, 127, 0.25);
+          --text-primary: #e8e1dd;
+          --text-muted: #b0a092;
+          --accent: #fcb96d;
+          --accent-hover: #d99b52;
+          --on-accent: #482900;
+          --accent-soft: rgba(252, 185, 109, 0.14);
+          color-scheme: dark;
+        }
+      }
+      body { font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; width: 270px; margin: 0; padding: 12px; color: var(--text-primary); background: var(--bg-app); }
+      h1 { font-size: 0.95rem; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+      .badge { font-size: 0.72rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); padding: 2px 8px; border-radius: 6px; }
+      .group { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; }
+      label { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.85rem; font-weight: 500; cursor: pointer; accent-color: var(--accent); }
+      button { width: 100%; margin-top: 8px; border: 0; border-radius: 6px; padding: 8px 12px; background: var(--accent); color: var(--on-accent); cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 600; }
+      button:hover { background: var(--accent-hover); }
+      button.secondary { background: var(--bg-surface-low); color: var(--text-primary); border: 1px solid var(--border); }
+      button.secondary:hover { background: var(--bg-elevated); }
+      #status { font-size: 0.78rem; color: var(--text-muted); margin-top: 8px; min-height: 1.2em; word-break: break-word; }
+    </style>
+  </head>
+  <body>
+    <h1>SIGAA Modernizado <span class="badge">v0.2</span></h1>
+    <div class="group">
+      <label><input type="checkbox" id="uiEnabled" /> Interface moderna ativa</label>
+    </div>
+    <div class="group">
+      <label><input type="checkbox" id="enabled" /> Modo Recon ativo</label>
+      <label><input type="checkbox" id="autoCapture" /> Captura automática</label>
+      <button id="capture">Capturar tela atual</button>
+      <button id="dashboard" class="secondary">Abrir Dashboard (<span id="count">0</span> na fila)</button>
+    </div>
+    <div id="status"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

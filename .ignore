@@ -1,0 +1,8 @@
+# Exclui fixtures HTML/JSON pesadas e artefatos de build das buscas globais de codigo (rg/fd/IDE).
+# Nao afeta o Git nem impede leitura direta por caminho exato.
+captures/screens/
+captures/flows/
+captures/index.jsonl
+extension/.output/
+extension/.wxt/
+node_modules/

@@ -1,0 +1,9 @@
+node_modules/
+extension/.output/
+extension/.wxt/
+*.log
+.playwright-mcp/
+backups/
+captures/*
+!captures/README.md
+.env*

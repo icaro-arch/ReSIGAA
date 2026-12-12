@@ -1,0 +1,54 @@
+/* espelha THEME_TOKENS de src/ui/design-tokens.ts */
+:root {
+  --bg-app: #f4f0ea;
+  --bg-surface: #faf7f2;
+  --bg-surface-low: #ebe5dc;
+  --bg-elevated: #ffffff;
+  --border: rgba(120, 105, 88, 0.22);
+  --text-primary: #1f1b17;
+  --text-muted: #675b50;
+  --accent: #9a5a0e;
+  --accent-hover: #7f4a0b;
+  --on-accent: #ffffff;
+  --accent-soft: rgba(154, 90, 14, 0.12);
+  --danger: #b91c1c;
+  --on-danger: #ffffff;
+  color-scheme: light;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-app);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-app: #100e0c;
+    --bg-surface: #211f1d;
+    --bg-surface-low: #1d1b19;
+    --bg-elevated: #2c2927;
+    --border: rgba(158, 142, 127, 0.25);
+    --text-primary: #e8e1dd;
+    --text-muted: #b0a092;
+    --accent: #fcb96d;
+    --accent-hover: #d99b52;
+    --on-accent: #482900;
+    --accent-soft: rgba(252, 185, 109, 0.14);
+    --danger: #ffb4ab;
+    --on-danger: #621001;
+    color-scheme: dark;
+  }
+}
+main { max-width: 860px; margin: 32px auto; padding: 0 16px; }
+h1 { font-size: 1.5rem; font-weight: 600; }
+h2 { font-size: 1.1rem; margin-top: 0; font-weight: 600; }
+.card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px 20px; margin-bottom: 16px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 0; border-radius: 6px; padding: 8px 14px; background: var(--accent); color: var(--on-accent); cursor: pointer; font: inherit; font-weight: 600; }
+button:hover { background: var(--accent-hover); }
+button.secondary { background: var(--bg-surface-low); color: var(--text-primary); border: 1px solid var(--border); }
+button.secondary:hover { background: var(--bg-elevated); }
+button.danger { background: var(--danger); color: var(--on-danger); }
+.badge { background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 2px 8px; font-size: 0.85rem; font-weight: 600; }
+.hint { color: var(--text-muted); font-size: 0.85rem; }
+label { display: block; margin: 6px 0; accent-color: var(--accent); }
+label.block textarea { display: block; width: 100%; margin-top: 4px; font: inherit; background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+#log { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.8rem; max-height: 320px; overflow: auto; padding-left: 24px; }
+#log li.err { color: var(--danger); }

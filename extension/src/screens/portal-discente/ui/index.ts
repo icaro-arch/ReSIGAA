@@ -1,0 +1,470 @@
+/**
+ * UI Moderna (Nível 3 / Shadow DOM) do Portal do Discente — Estética "Nocturne Dossier".
+ * Preserva 100% da integridade JSF (ViewState + cliques delegados ao DOM oculto) e contratos de teste.
+ */
+import {
+  addCustomEvent,
+  adjustCourseAttendance,
+  computeWorkload,
+  getCustomEventsForDate,
+  inferCourseMeta,
+  removeCustomEvent,
+  setPendingAvaNotice,
+  toIsoDate,
+} from '@/src/core/course-meta';
+import { openTurmaVirtual, triggerClick, triggerPortalMenu } from '@/src/core/jsf-bridge';
+import { fetchRuCardapio, getCachedRuCardapio } from '@/src/core/ru-cardapio';
+import { COURSE_PALETTE, escHtml } from '@/src/ui/design-tokens';
+import {
+  type PortalDiscenteModel,
+  type Weekday,
+  parsePortalDiscente,
+} from '../parser';
+import { setupAgendaModal } from './agenda-modal';
+import { setupMenuDrawerAndSearch } from './menu-controls';
+import { renderRuHubBody } from './ru-view';
+import { renderPortalShell } from './template';
+import { findMenuByKeywords, renderDailyTimeline } from './timeline';
+import { JS_DAY_TO_WEEKDAY, renderTimetable, WEEKDAY_INDEX } from './timetable';
+
+const ALL_WEEKDAYS: readonly Weekday[] = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
+
+export function mountPortalDiscenteUI(
+  doc: Document,
+  shadow: ShadowRoot,
+  theme: 'dark' | 'light',
+  onToggleTheme: () => void,
+) {
+  const model: PortalDiscenteModel = parsePortalDiscente(doc);
+  shadow.host.setAttribute('data-theme', theme);
+
+  const now = new Date();
+  const mondayBase = new Date(now);
+  const diffToMon = (now.getDay() + 6) % 7;
+  mondayBase.setDate(now.getDate() - diffToMon);
+
+  let weekOffset = 0;
+
+  function getWeekDate(offset: number, wd: Weekday): Date {
+    const idx = ALL_WEEKDAYS.indexOf(wd);
+    const d = new Date(mondayBase);
+    d.setDate(mondayBase.getDate() + offset * 7 + (idx >= 0 ? idx : 0));
+    return d;
+  }
+
+  function formatPtDate(d: Date): string {
+    const raw = d.toLocaleDateString('pt-BR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  }
+
+  const todayWd = JS_DAY_TO_WEEKDAY[now.getDay()] ?? 'SEG';
+  let selectedDay: Weekday = todayWd;
+  let hubMode: 'ru' | 'day' | 'week' = 'day';
+  let selectedDate = getWeekDate(weekOffset, selectedDay);
+
+  function renderDayStripHtml(): string {
+    return ALL_WEEKDAYS.map((key) => {
+      const dateObj = getWeekDate(weekOffset, key);
+      const hasClass =
+        model.turmas.some((t) => t.slots.some((s) => s.dia === key)) ||
+        getCustomEventsForDate(dateObj, key).length > 0;
+      const isActive = key === selectedDay;
+      return `
+        <button type="button" class="day-pill ${isActive ? 'active' : ''} ${hasClass ? 'has-class' : ''}" data-day-btn="${key}" title="${escHtml(formatPtDate(dateObj))}">
+          <span class="day-abbr">${key}</span>
+          <span class="day-num">${dateObj.getDate()}</span>
+          <span class="day-dot"></span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  const colorMap = new Map<string, string>();
+  const workloads = new Map<string, ReturnType<typeof computeWorkload>>();
+  const metas = new Map<string, ReturnType<typeof inferCourseMeta>>();
+  let totalWeeklyHours = 0;
+
+  model.turmas.forEach((t, idx) => {
+    const meta = inferCourseMeta(t.codigoDisciplina, t.nomeDisciplina);
+    const wl = computeWorkload(t.slots);
+    metas.set(t.idTurma, meta);
+    workloads.set(t.idTurma, wl);
+    totalWeeklyHours += wl.weeklyHours;
+    colorMap.set(t.idTurma, meta.color || COURSE_PALETTE[idx % COURSE_PALETTE.length]!);
+  });
+
+  // Atalhos rápidos na topbar e no Passaporte
+  const atestadoItem = findMenuByKeywords(model.allMenuItems, ['Atestado de Matrícula']);
+  const quickSpecs = [
+    { label: 'Histórico', item: findMenuByKeywords(model.allMenuItems, ['Histórico Escolar']) },
+    { label: 'Comprovante', item: findMenuByKeywords(model.allMenuItems, ['Comprovante de Solicitações']) },
+    { label: 'Atestado', item: atestadoItem },
+  ].filter((q) => q.item !== undefined);
+
+  // Filtros de área baseados nas disciplinas reais do aluno
+  const areaCounts = new Map<string, { label: string; count: number }>();
+  model.turmas.forEach((t) => {
+    const m = metas.get(t.idTurma)!;
+    const prev = areaCounts.get(m.filterKey);
+    areaCounts.set(m.filterKey, {
+      label: m.filterLabel,
+      count: (prev?.count ?? 0) + 1,
+    });
+  });
+
+  shadow.innerHTML = renderPortalShell({
+    model,
+    theme,
+    now,
+    selectedDay,
+    selectedDate,
+    formattedDate: formatPtDate(selectedDate),
+    dayStripHtml: renderDayStripHtml(),
+    allWeekdays: ALL_WEEKDAYS,
+    colorMap,
+    workloads,
+    metas,
+    totalWeeklyHours,
+    quickSpecs,
+    areaCounts,
+  });
+
+  // Bind de botões e cards [data-open-turma] (usado inicialmente e após re-render do Schedule Hub)
+  function bindTurmaTriggers(root: ParentNode) {
+    root.querySelectorAll<HTMLElement>('[data-open-turma]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('.attendance-controls, .snapshot-link, [data-open-notice]')) return;
+        const id = el.getAttribute('data-open-turma');
+        if (id) openTurmaVirtual(doc, id);
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('.attendance-controls, .snapshot-link, [data-open-notice]')) return;
+        e.preventDefault();
+        const id = el.getAttribute('data-open-turma');
+        if (id) openTurmaVirtual(doc, id);
+      });
+    });
+  }
+  bindTurmaTriggers(shadow);
+
+  // Clique direto na última notícia do cartão abre o AVA já redirecionando para Visualização de Notícia
+  shadow.querySelectorAll<HTMLElement>('[data-open-notice]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idTurma = btn.getAttribute('data-open-notice');
+      const code = btn.getAttribute('data-notice-code') ?? '';
+      const noticeId = btn.getAttribute('data-notice-id') ?? '';
+      const noticeTitle = btn.getAttribute('data-notice-title') ?? '';
+      if (!idTurma) return;
+      if (code) setPendingAvaNotice(code, noticeId, noticeTitle);
+      openTurmaVirtual(doc, idTurma);
+    });
+  });
+
+  // Controle manual discreto de faltas (-2/+2 por aula) dentro dos cards de turma
+  shadow.querySelectorAll<HTMLElement>('[data-att-dec], [data-att-inc]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const decCode = btn.getAttribute('data-att-dec');
+      const code = decCode ?? btn.getAttribute('data-att-inc');
+      if (!code) return;
+      const delta = decCode ? -2 : 2;
+      const row = btn.closest<HTMLElement>('[data-att-card]');
+      const fallbackMax = Number(row?.getAttribute('data-att-max') || '16');
+      const view = adjustCourseAttendance(code, delta, fallbackMax);
+      if (row) {
+        row.classList.remove('is-ok', 'is-warn', 'is-danger');
+        row.classList.add(`is-${view.level}`);
+        const textEl = row.querySelector<HTMLElement>('[data-att-text]');
+        const fillEl = row.querySelector<HTMLElement>('[data-att-fill]');
+        if (textEl) textEl.textContent = `${view.totalFaltas}/${view.maxFaltas}`;
+        if (fillEl) fillEl.style.width = `${Math.round(view.ratio * 100)}%`;
+      }
+    });
+  });
+
+  // Schedule Hub: seletor de dias, navegação de semanas, eventos customizados e switch RU <-> Roteiro <-> Matriz
+  const hubBody = shadow.getElementById('hub-body')!;
+  const hubDateTitle = shadow.getElementById('hub-date-title')!;
+  const dayRow = shadow.getElementById('hub-day-row')!;
+  const dayStrip = shadow.getElementById('hub-day-strip')!;
+  const btnPrevWeek = shadow.getElementById('day-prev-week')!;
+  const btnNextWeek = shadow.getElementById('day-next-week')!;
+  const btnModeRu = shadow.getElementById('hub-mode-ru')!;
+  const btnModeDay = shadow.getElementById('hub-mode-day')!;
+  const btnModeWeek = shadow.getElementById('hub-mode-week')!;
+  const addEventBar = shadow.getElementById('add-event-bar');
+
+  function bindEventDeleteTriggers(root: ParentNode) {
+    root.querySelectorAll<HTMLElement>('[data-del-event]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-del-event');
+        if (!id) return;
+        removeCustomEvent(id);
+        updateHubView();
+      });
+    });
+  }
+
+  function syncEventFormDaySelection() {
+    const activePills = shadow.querySelectorAll('#ev-days-group .day-check-pill.active');
+    if (!activePills.length) {
+      shadow.querySelectorAll<HTMLElement>('[data-ev-day]').forEach((p) => {
+        p.classList.toggle('active', p.getAttribute('data-ev-day') === selectedDay);
+      });
+    }
+  }
+
+  function syncDayStrip() {
+    dayStrip.querySelectorAll<HTMLElement>('[data-day-btn]').forEach((btn) => {
+      const key = btn.getAttribute('data-day-btn') as Weekday | null;
+      if (!key) return;
+      const dateObj = getWeekDate(weekOffset, key);
+      const hasClass =
+        model.turmas.some((t) => t.slots.some((s) => s.dia === key)) ||
+        getCustomEventsForDate(dateObj, key).length > 0;
+      btn.classList.toggle('active', key === selectedDay);
+      btn.classList.toggle('has-class', hasClass);
+      btn.title = formatPtDate(dateObj);
+      const numEl = btn.querySelector('.day-num');
+      if (numEl) numEl.textContent = String(dateObj.getDate());
+    });
+  }
+
+  let ruRequestId = 0;
+
+  function loadRuIntoHubBody(date: Date) {
+    const iso = toIsoDate(date);
+    const cached = getCachedRuCardapio(iso);
+    if (cached) {
+      hubBody.innerHTML = renderRuHubBody(date, now, cached, false);
+      return;
+    }
+    const reqId = ++ruRequestId;
+    hubBody.innerHTML = renderRuHubBody(date, now, null, true);
+    void fetchRuCardapio(iso)
+      .then((data) => {
+        if (reqId !== ruRequestId || hubMode !== 'ru' || toIsoDate(selectedDate) !== iso) return;
+        hubBody.innerHTML = renderRuHubBody(date, now, data, false);
+      })
+      .catch(() => {
+        if (reqId !== ruRequestId || hubMode !== 'ru' || toIsoDate(selectedDate) !== iso) return;
+        hubBody.innerHTML = renderRuHubBody(date, now, null, false, true);
+      });
+  }
+
+  function updateHubView() {
+    selectedDate = getWeekDate(weekOffset, selectedDay);
+    hubDateTitle.textContent = formatPtDate(selectedDate);
+
+    btnModeRu.classList.toggle('active', hubMode === 'ru');
+    btnModeDay.classList.toggle('active', hubMode === 'day');
+    btnModeWeek.classList.toggle('active', hubMode === 'week');
+    dayRow.hidden = hubMode === 'week';
+    if (addEventBar) addEventBar.hidden = hubMode !== 'day';
+
+    syncDayStrip();
+
+    if (hubMode === 'ru') {
+      loadRuIntoHubBody(selectedDate);
+      return;
+    }
+
+    if (hubMode === 'day') {
+      hubBody.innerHTML = renderDailyTimeline(selectedDay, selectedDate, model.turmas, colorMap, now);
+    } else {
+      hubBody.innerHTML = renderTimetable(model.turmas, colorMap);
+    }
+    bindTurmaTriggers(hubBody);
+    bindEventDeleteTriggers(hubBody);
+  }
+
+  bindEventDeleteTriggers(hubBody);
+
+  dayStrip.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-day-btn]');
+    if (!btn) return;
+    const d = btn.getAttribute('data-day-btn') as Weekday | null;
+    if (!d || !(d in WEEKDAY_INDEX)) return;
+    selectedDay = d;
+    if (hubMode === 'week') hubMode = 'day';
+    updateHubView();
+  });
+
+  btnPrevWeek.addEventListener('click', () => {
+    const idx = ALL_WEEKDAYS.indexOf(selectedDay);
+    if (idx <= 0) {
+      weekOffset -= 1;
+      selectedDay = ALL_WEEKDAYS[ALL_WEEKDAYS.length - 1] ?? 'SAB';
+    } else {
+      selectedDay = ALL_WEEKDAYS[idx - 1] ?? 'SEG';
+    }
+    if (hubMode === 'week') hubMode = 'day';
+    updateHubView();
+  });
+
+  btnNextWeek.addEventListener('click', () => {
+    const idx = ALL_WEEKDAYS.indexOf(selectedDay);
+    if (idx === -1 || idx >= ALL_WEEKDAYS.length - 1) {
+      weekOffset += 1;
+      selectedDay = ALL_WEEKDAYS[0] ?? 'SEG';
+    } else {
+      selectedDay = ALL_WEEKDAYS[idx + 1] ?? 'SAB';
+    }
+    if (hubMode === 'week') hubMode = 'day';
+    updateHubView();
+  });
+
+  btnModeRu.addEventListener('click', () => {
+    hubMode = 'ru';
+    updateHubView();
+  });
+  btnModeDay.addEventListener('click', () => {
+    hubMode = 'day';
+    updateHubView();
+  });
+  btnModeWeek.addEventListener('click', () => {
+    hubMode = 'week';
+    updateHubView();
+  });
+
+  // Formulário "+ Adicionar evento ou atividade"
+  const btnAddEvent = shadow.getElementById('btn-add-event');
+  const addEventForm = shadow.getElementById('add-event-form');
+  const btnCancelEvent = shadow.getElementById('btn-cancel-event');
+  const btnSaveEvent = shadow.getElementById('btn-save-event');
+  const evTitulo = shadow.getElementById('ev-titulo') as HTMLInputElement | null;
+  const evInicio = shadow.getElementById('ev-inicio') as HTMLInputElement | null;
+  const evFim = shadow.getElementById('ev-fim') as HTMLInputElement | null;
+  const evTurma = shadow.getElementById('ev-turma') as HTMLInputElement | null;
+  const evSala = shadow.getElementById('ev-sala') as HTMLInputElement | null;
+  const evBloco = shadow.getElementById('ev-bloco') as HTMLInputElement | null;
+  const evRecorrente = shadow.getElementById('ev-recorrente') as HTMLInputElement | null;
+  const evDaysGroup = shadow.getElementById('ev-days-group');
+
+  btnAddEvent?.addEventListener('click', () => {
+    if (!addEventForm) return;
+    addEventForm.hidden = !addEventForm.hidden;
+    if (!addEventForm.hidden) {
+      shadow.querySelectorAll<HTMLElement>('[data-ev-day]').forEach((p) => {
+        p.classList.toggle('active', p.getAttribute('data-ev-day') === selectedDay);
+      });
+      evTitulo?.focus();
+    }
+  });
+
+  btnCancelEvent?.addEventListener('click', () => {
+    if (addEventForm) addEventForm.hidden = true;
+  });
+
+  evRecorrente?.addEventListener('change', () => {
+    if (evDaysGroup) {
+      evDaysGroup.hidden = !evRecorrente.checked;
+    }
+  });
+
+  evDaysGroup?.querySelectorAll<HTMLElement>('[data-ev-day]').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      pill.classList.toggle('active');
+    });
+  });
+
+  btnSaveEvent?.addEventListener('click', () => {
+    const titulo = evTitulo?.value.trim() ?? '';
+    const inicio = evInicio?.value.trim() ?? '';
+    const fim = evFim?.value.trim() ?? '';
+    if (!titulo || !inicio || !fim) {
+      evTitulo?.focus();
+      return;
+    }
+
+    const recorrente = Boolean(evRecorrente?.checked);
+    syncEventFormDaySelection();
+    const diasSemana = Array.from(
+      shadow.querySelectorAll<HTMLElement>('#ev-days-group .day-check-pill.active'),
+    )
+      .map((p) => p.getAttribute('data-ev-day') as Weekday | null)
+      .filter((d): d is Weekday => Boolean(d && d in WEEKDAY_INDEX));
+
+    addCustomEvent({
+      titulo,
+      inicio,
+      fim,
+      turma: evTurma?.value.trim() || undefined,
+      sala: evSala?.value.trim() || undefined,
+      bloco: evBloco?.value.trim() || undefined,
+      recorrente,
+      diasSemana: recorrente ? (diasSemana.length ? diasSemana : [selectedDay]) : [selectedDay],
+      dataUnica: recorrente ? undefined : toIsoDate(getWeekDate(weekOffset, selectedDay)),
+    });
+
+    if (evTitulo) evTitulo.value = '';
+    if (evTurma) evTurma.value = '';
+    if (evSala) evSala.value = '';
+    if (evBloco) evBloco.value = '';
+    if (addEventForm) addEventForm.hidden = true;
+
+    updateHubView();
+  });
+
+  // Filtros de Área nos Dossiês de Turma (mantém todos os .turma-card no DOM)
+  shadow.querySelectorAll<HTMLElement>('[data-filter-area]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-filter-area') ?? 'all';
+      shadow.querySelectorAll('[data-filter-area]').forEach((b) =>
+        b.classList.toggle('active', b === btn),
+      );
+      shadow.querySelectorAll<HTMLElement>('.turma-card').forEach((card) => {
+        const area = card.getAttribute('data-area') ?? 'outros';
+        card.classList.toggle('is-filtered-out', target !== 'all' && area !== target);
+      });
+    });
+  });
+
+  // Event Listeners Gerais
+  shadow.getElementById('btn-theme')?.addEventListener('click', onToggleTheme);
+  shadow.getElementById('btn-sair')?.addEventListener('click', () => triggerClick(model.actions.sair, 'Saindo...'));
+  shadow.getElementById('btn-dados')?.addEventListener('click', () => triggerClick(model.actions.meusDadosPessoais, 'Abrindo Dados Pessoais...'));
+  shadow.getElementById('btn-foto')?.addEventListener('click', () => triggerClick(model.actions.atualizarFoto, 'Abrindo Perfil...'));
+  shadow.getElementById('btn-senha')?.addEventListener('click', () => triggerClick(model.actions.alterarSenha, 'Alterar Senha'));
+  shadow.getElementById('btn-turmas-ant')?.addEventListener('click', () => triggerClick(model.actions.turmasAnteriores, 'Turmas Anteriores...'));
+
+  const { closeIfOpen: closeAgendaIfOpen } = setupAgendaModal(shadow, model, colorMap, bindTurmaTriggers);
+  const { focusSearch, closeOverlays } = setupMenuDrawerAndSearch(shadow, doc, model);
+
+  // Atalhos rápidos e Notícias
+  shadow.querySelectorAll<HTMLElement>('[data-quick-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-quick-idx'));
+      const item = quickSpecs[idx]?.item;
+      if (item) triggerPortalMenu(doc, item.element, item.label);
+    });
+  });
+
+  shadow.querySelectorAll<HTMLElement>('[data-news-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-news-idx'));
+      triggerClick(model.noticias[idx]?.element, 'Notícia');
+    });
+  });
+
+  // Atalhos de teclado: Escape fecha modais/drawers; Ctrl/Cmd+K foca busca
+  doc.addEventListener('keydown', (e) => {
+    if (!shadow.host.isConnected) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      focusSearch();
+      return;
+    }
+    if (e.key !== 'Escape') return;
+    if (closeAgendaIfOpen()) return;
+    closeOverlays();
+  });
+}
