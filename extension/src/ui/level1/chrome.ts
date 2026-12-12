@@ -180,9 +180,10 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     text-decoration: none !important;
   }
 
-  html.sigaa-level1-active #menu-usuario li.off a {
-    color: var(--sg-text-muted) !important;
-    opacity: 0.7 !important;
+  html.sigaa-level1-active #menu-usuario li.off :is(a, span),
+  html.sigaa-level1-active #menu-usuario li span {
+    color: var(--sg-text-secondary) !important;
+    opacity: 1 !important;
   }
 
   html.sigaa-level1-active #info-usuario {
@@ -256,10 +257,24 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     background-image: none !important;
   }
 
+  html.sigaa-level1-active :is(#conteudo, #corpo, #conteudo-principal) > :is(h3, h4) {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    text-indent: 0 !important;
+  }
+
+  html.sigaa-level1-active :is(#conteudo > p, #conteudo > form > p, #conteudo > div > p) {
+    margin-left: 0 !important;
+    text-indent: 0 !important;
+  }
+
   html.sigaa-level1-active nav.breadcrumb {
     font-size: var(--sg-fs-sm) !important;
     color: var(--sg-text-muted) !important;
     background-color: transparent !important;
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    text-indent: 0 !important;
   }
 
   html.sigaa-level1-active .descricaoOperacao {
@@ -270,8 +285,11 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     color: var(--sg-text-secondary) !important;
     font-size: var(--sg-fs-sm) !important;
     max-width: 80ch !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
     margin-bottom: var(--sg-s-4) !important;
     padding: 0 !important;
+    text-indent: 0 !important;
   }
 
   html.sigaa-level1-active #rodape {

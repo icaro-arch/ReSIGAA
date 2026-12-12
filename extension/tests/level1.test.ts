@@ -117,6 +117,18 @@ describe('Camada Universal Nível 1 — Primitivos, Tokens e Segurança JSF', ()
     expect(GLOBAL_CSS).toContain('padding-bottom: 64px');
   });
 
+  it('preserva ícones de status da Biblioteca, remove small-caps em .infoAltRem e garante contraste em #menu-usuario', () => {
+    expect(GLOBAL_CSS).toContain('.title_regular');
+    expect(GLOBAL_CSS).toContain('.title_irregular');
+    expect(GLOBAL_CSS).toContain('.title_pendente');
+    expect(GLOBAL_CSS).toContain('padding-right: 28px');
+    expect(GLOBAL_CSS).toContain('.infoAltRem, .infoAltRem *');
+    expect(GLOBAL_CSS).toContain('font-variant-caps: normal !important');
+    expect(GLOBAL_CSS).toContain('#menu-dropdown');
+    expect(GLOBAL_CSS).toContain('margin-bottom: var(--sg-s-4)');
+    expect(GLOBAL_CSS).not.toContain('opacity: 0.7 !important');
+  });
+
   it('não contém cores hex/rgb literais nem padrões decorativos banidos em LEVEL1_SCREEN_SECTIONS', () => {
     const bannedPattern = /linear-gradient|radial-gradient|backdrop-filter|background-clip:\s*text/i;
     const literalColorInDecl = /(^|[;\s:])[^;{}]*(#[0-9a-fA-F]{3,8}\b|rgba?\s*\()/i;

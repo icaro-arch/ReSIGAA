@@ -10,7 +10,7 @@ export const LEVEL1_TABLES_CSS = /* css */ `
     font-variant-numeric: tabular-nums !important;
   }
 
-  html.sigaa-level1-active table:is(.listagem, .listing, .visualizacao, .participantes, .tabelaRelatorio) :is(tbody, tbody tr, tr.linhaPar, tr.linhaImpar, tr.even, tr.odd) {
+  html.sigaa-level1-active table:is(.listagem, .listing, .visualizacao, .participantes, .tabelaRelatorio) :is(tbody, tbody tr:not(.title_regular):not(.title_irregular):not(.title_pendente), tr.linhaPar:not(.title_regular):not(.title_irregular):not(.title_pendente), tr.linhaImpar:not(.title_regular):not(.title_irregular):not(.title_pendente), tr.even:not(.title_regular):not(.title_irregular):not(.title_pendente), tr.odd:not(.title_regular):not(.title_irregular):not(.title_pendente)) {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
@@ -28,7 +28,7 @@ export const LEVEL1_TABLES_CSS = /* css */ `
     padding: var(--sg-s-2) var(--sg-s-3) !important;
   }
 
-  html.sigaa-level1-active table:is(.listagem, .listing, .visualizacao, .participantes, .tabelaRelatorio) :is(tbody td, tr.linhaPar td, tr.linhaImpar td, tr.even td, tr.odd td) {
+  html.sigaa-level1-active table:is(.listagem, .listing, .visualizacao, .participantes, .tabelaRelatorio) tbody > tr:not(.title_regular):not(.title_irregular):not(.title_pendente) > td:not(.title_regular):not(.title_irregular):not(.title_pendente):not(.ok):not(.pendencia) {
     background-color: transparent !important;
     background-image: none !important;
     color: var(--sg-text-primary) !important;
@@ -51,7 +51,7 @@ export const LEVEL1_TABLES_CSS = /* css */ `
     background-color: var(--sg-bg-hover) !important;
   }
 
-  html.sigaa-level1-active table.visualizacao tbody th {
+  html.sigaa-level1-active table.visualizacao tbody > tr:not(.title_regular):not(.title_irregular):not(.title_pendente) > th:not(.title_regular):not(.title_irregular):not(.title_pendente):not(.ok):not(.pendencia) {
     color: var(--sg-text-secondary) !important;
     font-size: var(--sg-fs-sm) !important;
     font-weight: 500 !important;
@@ -60,6 +60,33 @@ export const LEVEL1_TABLES_CSS = /* css */ `
     border: 0 !important;
     border-bottom: 1px solid var(--sg-border) !important;
     padding: var(--sg-s-2) var(--sg-s-3) !important;
+  }
+
+  /* Preserva icones de status legados (Biblioteca: title_regular, title_irregular, title_pendente, ok, pendencia) */
+  html.sigaa-level1-active tr:is(.title_regular, .title_irregular, .title_pendente) {
+    background-color: var(--sg-bg-surface-low) !important;
+    background-repeat: no-repeat !important;
+    background-position: right 10px center !important;
+  }
+
+  html.sigaa-level1-active tr:is(.title_regular, .title_irregular, .title_pendente) > :is(td, th) {
+    background-color: transparent !important;
+    background-repeat: no-repeat !important;
+    background-position: right 10px center !important;
+    color: var(--sg-text-primary) !important;
+    font-size: var(--sg-fs-sm) !important;
+    font-weight: 600 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--sg-border-subtle) !important;
+    padding: var(--sg-s-2) 28px var(--sg-s-2) var(--sg-s-3) !important;
+    vertical-align: middle !important;
+  }
+
+  html.sigaa-level1-active :is(td, th):is(.ok, .pendencia) {
+    background-color: var(--sg-bg-surface-low) !important;
+    background-repeat: no-repeat !important;
+    background-position: right 10px center !important;
+    padding-right: 28px !important;
   }
 
   html.sigaa-level1-active .sg-sched-code {
@@ -97,6 +124,8 @@ export const LEVEL1_TABLES_CSS = /* css */ `
     border: 0 !important;
     color: var(--sg-text-muted) !important;
     font-size: var(--sg-fs-xs) !important;
+    font-variant: normal !important;
+    font-variant-caps: normal !important;
     padding: 0 0 var(--sg-s-3) !important;
   }
 

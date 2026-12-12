@@ -55,7 +55,7 @@ export const LEVEL1_BASE_CSS = /* css */ `
     text-shadow: none !important;
   }
 
-  html.sigaa-level1-active :is(caption, legend, th, td, .tituloTabela, .subFormulario, .descricaoOperacao) {
+  html.sigaa-level1-active :is(caption, legend, th, td, .tituloTabela, .subFormulario, .descricaoOperacao, .infoAltRem, .infoAltRem *, span:not(.sg-sched-code), label) {
     font-variant: normal !important;
     font-variant-caps: normal !important;
   }
@@ -168,10 +168,19 @@ export const LEVEL1_BASE_CSS = /* css */ `
     color: var(--sg-danger) !important;
   }
 
-  html.sigaa-level1-active :is(table, thead, tbody, tfoot, tr, td, th) {
+  html.sigaa-level1-active :is(table, thead, tbody, tfoot) {
     background-color: transparent !important;
     background-image: none !important;
     border-color: var(--sg-border) !important;
+  }
+
+  html.sigaa-level1-active :is(tr, td, th):not(.title_regular):not(.title_irregular):not(.title_pendente):not(.ok):not(.pendencia) {
+    background-color: transparent !important;
+    border-color: var(--sg-border) !important;
+  }
+
+  html.sigaa-level1-active tr:not(.title_regular):not(.title_irregular):not(.title_pendente) > :is(td, th):not(.title_regular):not(.title_irregular):not(.title_pendente):not(.ok):not(.pendencia) {
+    background-image: none !important;
   }
 
   html.sigaa-level1-active table table {

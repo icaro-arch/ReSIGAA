@@ -5,6 +5,7 @@ export const LEVEL1_NAVIGATION_CSS = /* css */ `
     background-image: none !important;
     border: 1px solid var(--sg-border) !important;
     border-radius: var(--sg-radius-sm) !important;
+    margin-bottom: var(--sg-s-4) !important;
   }
 
   html.sigaa-level1-active table.ThemeOfficeMenu {
