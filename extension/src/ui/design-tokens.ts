@@ -1,136 +1,136 @@
 /**
  * Design tokens (CSS custom properties), ícones vetoriais minimalistas e estilos base
- * compartilhados pelos componentes Shadow DOM (Nível 3) — estética Nocturne Dossier.
- * Suporta tema escuro (Warm Espresso Obsidian, padrão) e claro (Warm Archival Paper).
+ * compartilhados pelos componentes Shadow DOM (Nível 3) e camada Nível 1.
+ * Paleta neutra sóbria (Dark Zinc/Slate padrão e Light GitHub/Notion).
  */
 
 export const COURSE_PALETTE = [
-  '#7aa2f7',
-  '#6ec5a8',
-  '#e0af68',
-  '#f08c7a',
-  '#a89f91',
-  '#89b4fa',
+  '#6cb6ff',
+  '#56d39a',
+  '#d9b25f',
+  '#e58e7e',
+  '#8b949e',
+  '#58a6ff',
 ] as const;
 
 export type ThemeName = 'dark' | 'light';
 
 export const THEME_TOKENS: Record<ThemeName, Record<string, string>> = {
   dark: {
-    'bg-app': '#100e0c',
-    'bg-surface-lowest': '#100e0c',
-    'bg-surface-low': '#1d1b19',
-    'bg-surface': '#211f1d',
-    'bg-elevated': '#2c2927',
-    'bg-hover': '#373432',
-    'bg-glass': '#211f1d',
-    'bg-field': '#171513',
-    border: 'rgba(81, 69, 56, 0.35)',
-    'border-subtle': 'rgba(158, 142, 127, 0.25)',
-    'border-strong': 'rgba(252, 185, 109, 0.36)',
-    'border-field': '#786c5e',
-    'text-primary': '#e8e1dd',
-    'text-secondary': '#d5c3b3',
-    'text-muted': '#b0a092',
-    accent: '#fcb96d',
-    'accent-hover': '#d99b52',
-    'on-accent': '#482900',
-    'accent-soft': 'rgba(252, 185, 109, 0.14)',
-    link: '#f0c48f',
-    'link-hover': '#fcd9ae',
-    secondary: '#7ed8b2',
-    'secondary-container': '#007152',
-    'on-secondary': '#003827',
-    'on-secondary-container': '#98f2cb',
-    'secondary-soft': 'rgba(126, 216, 178, 0.14)',
-    'accent-mint': '#7ed8b2',
-    tertiary: '#ffb4a3',
-    'tertiary-container': '#fe8469',
-    'on-tertiary': '#621001',
-    'tertiary-soft': 'rgba(254, 132, 105, 0.15)',
-    'accent-coral': '#ffb4a3',
-    success: '#7ed8b2',
-    'success-soft': 'rgba(126, 216, 178, 0.14)',
-    warning: '#fcb96d',
-    'warning-soft': 'rgba(252, 185, 109, 0.14)',
-    danger: '#ffb4ab',
-    'danger-container': 'rgba(147, 0, 10, 0.45)',
-    'focus-ring': '#fcb96d',
-    'dept-ck': '#7aa2f7',
-    'dept-ck-text': '#9ab8ff',
-    'dept-ck-soft': 'rgba(122, 162, 247, 0.14)',
-    'dept-cb': '#6ec5a8',
-    'dept-cb-text': '#8ee0c5',
-    'dept-cb-soft': 'rgba(110, 197, 168, 0.14)',
-    'dept-cd': '#e0af68',
-    'dept-cd-text': '#ebc384',
-    'dept-cd-soft': 'rgba(224, 175, 104, 0.14)',
-    'dept-eng': '#f08c7a',
-    'dept-eng-text': '#f6a89a',
-    'dept-eng-soft': 'rgba(240, 140, 122, 0.14)',
-    'dept-outros': '#a89f91',
-    'dept-outros-text': '#d5c3b3',
-    'dept-outros-soft': 'rgba(168, 159, 145, 0.14)',
-    'shadow-sm': '0 2px 8px rgba(0, 0, 0, 0.35)',
-    'shadow-md': '0 16px 36px -8px rgba(0, 0, 0, 0.65)',
+    'bg-app': '#0d0f12',
+    'bg-surface-lowest': '#0d0f12',
+    'bg-surface-low': '#13161b',
+    'bg-surface': '#171a20',
+    'bg-elevated': '#1e222a',
+    'bg-hover': '#262b35',
+    'bg-glass': '#171a20',
+    'bg-field': '#101318',
+    border: 'rgba(255, 255, 255, 0.08)',
+    'border-subtle': 'rgba(255, 255, 255, 0.13)',
+    'border-strong': 'rgba(108, 182, 255, 0.36)',
+    'border-field': '#636e7b',
+    'text-primary': '#eceff4',
+    'text-secondary': '#c0c7d2',
+    'text-muted': '#949eab',
+    accent: '#6cb6ff',
+    'accent-hover': '#8cc7ff',
+    'on-accent': '#071324',
+    'accent-soft': 'rgba(108, 182, 255, 0.14)',
+    link: '#79c0ff',
+    'link-hover': '#a5d6ff',
+    secondary: '#56d39a',
+    'secondary-container': '#115e3f',
+    'on-secondary': '#052619',
+    'on-secondary-container': '#a7f3d0',
+    'secondary-soft': 'rgba(86, 211, 154, 0.13)',
+    'accent-mint': '#56d39a',
+    tertiary: '#f2998d',
+    'tertiary-container': '#e06c5b',
+    'on-tertiary': '#2d0b07',
+    'tertiary-soft': 'rgba(242, 153, 141, 0.14)',
+    'accent-coral': '#f2998d',
+    success: '#56d39a',
+    'success-soft': 'rgba(86, 211, 154, 0.13)',
+    warning: '#f2b84b',
+    'warning-soft': 'rgba(242, 184, 75, 0.14)',
+    danger: '#ff8b8b',
+    'danger-container': 'rgba(185, 28, 28, 0.28)',
+    'focus-ring': '#6cb6ff',
+    'dept-ck': '#6cb6ff',
+    'dept-ck-text': '#93ccff',
+    'dept-ck-soft': 'rgba(108, 182, 255, 0.13)',
+    'dept-cb': '#56d39a',
+    'dept-cb-text': '#7ee3b5',
+    'dept-cb-soft': 'rgba(86, 211, 154, 0.13)',
+    'dept-cd': '#d9b25f',
+    'dept-cd-text': '#e8c982',
+    'dept-cd-soft': 'rgba(217, 178, 95, 0.13)',
+    'dept-eng': '#e58e7e',
+    'dept-eng-text': '#f0aa9d',
+    'dept-eng-soft': 'rgba(229, 142, 126, 0.13)',
+    'dept-outros': '#8b949e',
+    'dept-outros-text': '#b6bec8',
+    'dept-outros-soft': 'rgba(139, 148, 158, 0.14)',
+    'shadow-sm': '0 1px 3px rgba(0, 0, 0, 0.35)',
+    'shadow-md': '0 10px 28px -6px rgba(0, 0, 0, 0.55)',
   },
   light: {
-    'bg-app': '#f4f0ea',
-    'bg-surface-lowest': '#f4f0ea',
-    'bg-surface-low': '#ebe5dc',
-    'bg-surface': '#faf7f2',
+    'bg-app': '#f6f8fa',
+    'bg-surface-lowest': '#f6f8fa',
+    'bg-surface-low': '#eef1f5',
+    'bg-surface': '#ffffff',
     'bg-elevated': '#ffffff',
-    'bg-hover': '#e5ddd1',
-    'bg-glass': '#faf7f2',
+    'bg-hover': '#eaeef2',
+    'bg-glass': '#ffffff',
     'bg-field': '#ffffff',
-    border: 'rgba(120, 105, 88, 0.22)',
-    'border-subtle': 'rgba(120, 105, 88, 0.34)',
-    'border-strong': 'rgba(154, 90, 14, 0.34)',
-    'border-field': '#8f8377',
-    'text-primary': '#1f1b17',
-    'text-secondary': '#53483e',
-    'text-muted': '#675b50',
-    accent: '#9a5a0e',
-    'accent-hover': '#7f4a0b',
+    border: 'rgba(31, 35, 40, 0.09)',
+    'border-subtle': 'rgba(31, 35, 40, 0.15)',
+    'border-strong': 'rgba(9, 105, 218, 0.34)',
+    'border-field': '#6e7781',
+    'text-primary': '#1f2328',
+    'text-secondary': '#424a53',
+    'text-muted': '#57606a',
+    accent: '#0969da',
+    'accent-hover': '#0550ae',
     'on-accent': '#ffffff',
-    'accent-soft': 'rgba(154, 90, 14, 0.12)',
-    link: '#8a4f0c',
-    'link-hover': '#6e3f09',
-    secondary: '#0d6e52',
-    'secondary-container': '#0d6e52',
+    'accent-soft': 'rgba(9, 105, 218, 0.10)',
+    link: '#0969da',
+    'link-hover': '#0550ae',
+    secondary: '#1a7f37',
+    'secondary-container': '#1a7f37',
     'on-secondary': '#ffffff',
     'on-secondary-container': '#ffffff',
-    'secondary-soft': 'rgba(13, 110, 82, 0.12)',
-    'accent-mint': '#0d6e52',
-    tertiary: '#b83b22',
-    'tertiary-container': '#b83b22',
+    'secondary-soft': 'rgba(26, 127, 55, 0.10)',
+    'accent-mint': '#1a7f37',
+    tertiary: '#b34427',
+    'tertiary-container': '#b34427',
     'on-tertiary': '#ffffff',
-    'tertiary-soft': 'rgba(184, 59, 34, 0.12)',
-    'accent-coral': '#b83b22',
-    success: '#0d6e52',
-    'success-soft': 'rgba(13, 110, 82, 0.12)',
-    warning: '#9a5a0e',
-    'warning-soft': 'rgba(154, 90, 14, 0.12)',
-    danger: '#b91c1c',
-    'danger-container': 'rgba(185, 28, 28, 0.12)',
-    'focus-ring': '#9a5a0e',
-    'dept-ck': '#2563eb',
-    'dept-ck-text': '#1e40af',
-    'dept-ck-soft': 'rgba(37, 99, 235, 0.1)',
-    'dept-cb': '#0d6e52',
-    'dept-cb-text': '#065f46',
-    'dept-cb-soft': 'rgba(13, 110, 82, 0.1)',
-    'dept-cd': '#b45309',
-    'dept-cd-text': '#92400e',
-    'dept-cd-soft': 'rgba(180, 83, 9, 0.1)',
-    'dept-eng': '#c2410c',
-    'dept-eng-text': '#9a3412',
-    'dept-eng-soft': 'rgba(194, 65, 12, 0.1)',
-    'dept-outros': '#57534e',
-    'dept-outros-text': '#44403c',
-    'dept-outros-soft': 'rgba(87, 83, 78, 0.1)',
-    'shadow-sm': '0 2px 6px rgba(31, 27, 23, 0.06)',
-    'shadow-md': '0 12px 28px -6px rgba(31, 27, 23, 0.12)',
+    'tertiary-soft': 'rgba(179, 68, 39, 0.10)',
+    'accent-coral': '#b34427',
+    success: '#1a7f37',
+    'success-soft': 'rgba(26, 127, 55, 0.10)',
+    warning: '#9a6700',
+    'warning-soft': 'rgba(154, 103, 0, 0.11)',
+    danger: '#cf222e',
+    'danger-container': 'rgba(207, 34, 46, 0.10)',
+    'focus-ring': '#0969da',
+    'dept-ck': '#0969da',
+    'dept-ck-text': '#0550ae',
+    'dept-ck-soft': 'rgba(9, 105, 218, 0.10)',
+    'dept-cb': '#1a7f37',
+    'dept-cb-text': '#116329',
+    'dept-cb-soft': 'rgba(26, 127, 55, 0.10)',
+    'dept-cd': '#9a6700',
+    'dept-cd-text': '#7c5200',
+    'dept-cd-soft': 'rgba(154, 103, 0, 0.10)',
+    'dept-eng': '#b34427',
+    'dept-eng-text': '#8f331b',
+    'dept-eng-soft': 'rgba(179, 68, 39, 0.10)',
+    'dept-outros': '#57606a',
+    'dept-outros-text': '#424a53',
+    'dept-outros-soft': 'rgba(87, 96, 106, 0.10)',
+    'shadow-sm': '0 1px 3px rgba(31, 35, 40, 0.08)',
+    'shadow-md': '0 8px 24px -4px rgba(31, 35, 40, 0.12)',
   },
 };
 
@@ -155,8 +155,8 @@ export const SCALE_TOKENS: Record<string, string> = {
   'fs-md': '1rem',
   'fs-lg': '1.125rem',
   'fs-xl': '1.375rem',
-  'font-display': "'Newsreader', Georgia, 'Times New Roman', serif",
-  'font-sans': "'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  'font-display': "'Inter', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  'font-sans': "'Inter', 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   'font-mono': "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
 };
 
@@ -218,7 +218,7 @@ export const SHADOW_BASE_CSS = /* css */ `
     min-height: 100vh;
     background: var(--bg-app);
     color: var(--text-primary);
-    padding-bottom: 4.5rem;
+    padding-bottom: max(64px, 4.5rem);
     font-family: var(--font-sans);
   }
 
@@ -229,13 +229,16 @@ export const SHADOW_BASE_CSS = /* css */ `
 
   .display {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 
   .eyebrow {
     font-family: var(--font-sans);
     font-size: var(--fs-xs);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text-muted);
+    text-transform: none;
+    letter-spacing: normal;
   }
 
   /* Shared Topbar (Login & Menu Principal) */
@@ -252,7 +255,7 @@ export const SHADOW_BASE_CSS = /* css */ `
     padding: 0.7rem 1.5rem;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
   }
 
   .brand {
@@ -282,8 +285,9 @@ export const SHADOW_BASE_CSS = /* css */ `
 
   .brand-title {
     font-family: var(--font-display);
-    font-weight: 700;
+    font-weight: 600;
     font-size: 0.92rem;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
     margin: 0;
   }
@@ -392,10 +396,10 @@ export const SHADOW_BASE_CSS = /* css */ `
   /* Cards */
   .card {
     background: var(--bg-surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     padding: 1.25rem;
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
   }
 
   .card-header {
@@ -409,13 +413,13 @@ export const SHADOW_BASE_CSS = /* css */ `
   .card-title {
     font-family: var(--font-display);
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     margin: 0;
     color: var(--text-primary);
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
 
   /* Search */

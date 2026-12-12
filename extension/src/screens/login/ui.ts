@@ -22,17 +22,17 @@ const LOGIN_CSS = /* css */ `
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2rem 1.25rem;
+    padding: 2rem 1.25rem 64px;
   }
 
   .login-card {
     width: 100%;
     max-width: 430px;
     background: var(--bg-surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     padding: 2rem;
-    box-shadow: var(--shadow-md);
+    box-shadow: none;
   }
 
   .login-header {
@@ -47,14 +47,16 @@ const LOGIN_CSS = /* css */ `
     color: var(--text-primary);
     font-family: var(--font-display);
     font-size: var(--fs-lg);
-    font-weight: 700;
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
 
   .login-header h2 {
     margin: 0;
     font-family: var(--font-display);
     font-size: var(--fs-xl);
-    font-weight: 700;
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
 
   .alert-error {

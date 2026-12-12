@@ -4,10 +4,10 @@ Sistema visual compartilhado entre as telas Shadow DOM (Nível 3), a camada univ
 
 ## 1. Princípios
 
-1. **Clareza acadêmica acima de ornamento:** 90–95% de neutros quentes, um único acento primário para a ação principal, indicador ativo e foco.
-2. **Hierarquia por tipo, peso e divisória:** usar espaçamento e linhas de 1px (`--border`) antes de criar novas caixas com borda e fundo.
+1. **Clareza acadêmica acima de ornamento:** 90–95% de neutros frios (zinc/slate no escuro, cinza GitHub/Notion no claro), um único acento primário azul institucional (`#6cb6ff` / `#0969da`) para ação principal, indicador ativo e foco.
+2. **Hierarquia por tipo, peso e divisória:** usar espaçamento e linhas de 1px (`--border` / `--border-subtle`) antes de criar novas caixas; cards estáticos usam `1px solid var(--border-subtle)` sem `box-shadow`, reservando sombras apenas para modais, popovers e dropdowns.
 3. **Sem efeito de modelo pronto:** zero brilhos, barras laterais grossas, cards aninhados ou texto de marketing.
-4. **Paridade entre temas e acessibilidade:** ambos os temas (`dark` padrão e `light`) mantêm contraste WCAG AA (≥ 4,5:1 para texto e ≥ 3,0:1 para bordas de campo e foco).
+4. **Paridade entre temas e acessibilidade:** ambos os temas (`dark` padrão e `light`) mantêm contraste WCAG AA (≥ 4,5:1 para texto e ≥ 3,0:1 para bordas de campo e foco). A pílula `#sigaa-control-pill` oferece alternância rápida de tema (Nível 1 e Nível 3) e botão neutro `Ver Original` / `Ativar UI Moderna`, com folga inferior mínima de `64px` nos containers principais.
 5. **Segurança JSF absoluta:** o DOM original e seus formulários `javax.faces.ViewState` permanecem intactos; impressão usa o CSS original do SIGAA.
 
 ## 2. Tokens (`extension/src/ui/design-tokens.ts`)
@@ -18,38 +18,38 @@ Fonte única exportada por `THEME_TOKENS` e `SCALE_TOKENS`.
 
 | Token | Dark (padrão) | Light | Uso |
 |---|---|---|---|
-| `bg-app` / `bg-surface-lowest` | `#100e0c` | `#f4f0ea` | Canvas da página |
-| `bg-surface-low` | `#1d1b19` | `#ebe5dc` | Faixas secundárias, cabeçalhos de modal/menu |
-| `bg-surface` / `bg-glass` | `#211f1d` | `#faf7f2` | Superfície principal (`#conteudo`, cards) |
-| `bg-elevated` | `#2c2927` | `#ffffff` | Botões neutros, menus flutuantes, hover de cards |
-| `bg-hover` | `#373432` | `#e5ddd1` | Hover em linhas de tabela e itens de menu |
-| `bg-field` | `#171513` | `#ffffff` | Fundo de `input`, `select` e `textarea` |
-| `border` | `rgba(81, 69, 56, 0.35)` | `rgba(120, 105, 88, 0.22)` | Divisórias internas e linhas de tabela |
-| `border-subtle` | `rgba(158, 142, 127, 0.25)` | `rgba(120, 105, 88, 0.34)` | Borda de superfície e separador de seções |
-| `border-strong` | `rgba(252, 185, 109, 0.36)` | `rgba(154, 90, 14, 0.34)` | Destaque de card ativo ou foco |
-| `border-field` | `#786c5e` | `#8f8377` | Borda de campos de formulário e botões (≥ 3:1) |
-| `text-primary` | `#e8e1dd` | `#1f1b17` | Títulos, texto principal e células |
-| `text-secondary` | `#d5c3b3` | `#53483e` | Rótulos de formulário e descrições |
-| `text-muted` | `#b0a092` | `#675b50` | Metadados, placeholders, legendas e rodapé (≥ 4,5:1) |
-| `accent` / `focus-ring` | `#fcb96d` | `#9a5a0e` | Botão primário, aba ativa, anel de foco |
-| `accent-hover` | `#d99b52` | `#7f4a0b` | Hover do botão primário |
-| `on-accent` | `#482900` | `#ffffff` | Texto sobre `accent` |
-| `accent-soft` | `rgba(252, 185, 109, 0.14)` | `rgba(154, 90, 14, 0.12)` | Seleção e paginação ativa |
-| `link` / `link-hover` | `#f0c48f` / `#fcd9ae` | `#8a4f0c` / `#6e3f09` | Links de texto |
-| `secondary` / `success` | `#7ed8b2` | `#0d6e52` | Estado positivo / regular |
-| `warning` | `#fcb96d` | `#9a5a0e` | Avisos e alerta de limite |
-| `danger` | `#ffb4ab` | `#b91c1c` | Erros de validação e zona crítica |
-| `danger-container` | `rgba(147, 0, 10, 0.45)` | `rgba(185, 28, 28, 0.12)` | Fundo de lista de erros |
-| `dept-{ck,cb,cd,eng,outros}` | Azuis/verdes/âmbar/terracota dessaturados | Tons escuros saturados | Indicadores discretos de área (com variantes `-text` e `-soft`) |
-| `shadow-sm` / `shadow-md` | `0 2px 8px ...` / `0 16px ...` | `0 2px 6px ...` / `0 12px ...` | Menus suspensos e diálogos |
+| `bg-app` / `bg-surface-lowest` | `#0d0f12` | `#f6f8fa` | Canvas da página |
+| `bg-surface-low` | `#13161b` | `#eef1f5` | Faixas secundárias, cabeçalhos de modal/menu |
+| `bg-surface` / `bg-glass` | `#171a20` | `#ffffff` | Superfície principal (`#conteudo`, cards) |
+| `bg-elevated` | `#1e222a` | `#ffffff` | Botões neutros, menus flutuantes, hover de cards |
+| `bg-hover` | `#262b35` | `#eaeef2` | Hover em linhas de tabela e itens de menu |
+| `bg-field` | `#101318` | `#ffffff` | Fundo de `input`, `select` e `textarea` |
+| `border` | `rgba(255, 255, 255, 0.08)` | `rgba(31, 35, 40, 0.09)` | Divisórias internas e linhas de tabela |
+| `border-subtle` | `rgba(255, 255, 255, 0.13)` | `rgba(31, 35, 40, 0.15)` | Borda de superfície e separador de seções |
+| `border-strong` | `rgba(108, 182, 255, 0.36)` | `rgba(9, 105, 218, 0.34)` | Destaque de card ativo ou foco |
+| `border-field` | `#636e7b` | `#6e7781` | Borda de campos de formulário e botões (≥ 3:1) |
+| `text-primary` | `#eceff4` | `#1f2328` | Títulos, texto principal e células |
+| `text-secondary` | `#c0c7d2` | `#424a53` | Rótulos de formulário e descrições |
+| `text-muted` | `#949eab` | `#57606a` | Metadados, placeholders, legendas e rodapé (≥ 4,5:1) |
+| `accent` / `focus-ring` | `#6cb6ff` | `#0969da` | Botão primário, aba ativa, anel de foco |
+| `accent-hover` | `#8cc7ff` | `#0550ae` | Hover do botão primário |
+| `on-accent` | `#071324` | `#ffffff` | Texto sobre `accent` |
+| `accent-soft` | `rgba(108, 182, 255, 0.14)` | `rgba(9, 105, 218, 0.10)` | Seleção e paginação ativa |
+| `link` / `link-hover` | `#79c0ff` / `#a5d6ff` | `#0969da` / `#0550ae` | Links de texto |
+| `secondary` / `success` | `#56d39a` | `#1a7f37` | Estado positivo / regular |
+| `warning` | `#f2b84b` | `#9a6700` | Avisos e alerta de limite |
+| `danger` | `#ff8b8b` | `#cf222e` | Erros de validação e zona crítica |
+| `danger-container` | `rgba(185, 28, 28, 0.28)` | `rgba(207, 34, 46, 0.10)` | Fundo de lista de erros |
+| `dept-{ck,cb,cd,eng,outros}` | Azuis/verdes/ocre/terracota/ardósia frios | Tons escuros saturados | Indicadores discretos de área (com variantes `-text` e `-soft`) |
+| `shadow-sm` / `shadow-md` | `0 1px 3px ...` / `0 10px ...` | `0 1px 3px ...` / `0 8px ...` | Exclusivo para modais, popovers, dropdowns e pílula flutuante |
 
 ## 3. Escalas (`SCALE_TOKENS`)
 
 - **Espaçamento (grade 4/8px):** `--s-1` (4px), `--s-2` (8px), `--s-3` (12px), `--s-4` (16px), `--s-5` (20px), `--s-6` (24px), `--s-8` (32px), `--s-10` (40px), `--s-12` (48px).
 - **Raios:** `--radius-xs` (4px), `--radius-sm` (6px — padrão para botões, campos, tags e caixas de busca), `--radius-md` (10px — `#conteudo` e cards principais), `--radius-lg` (12px — cards de destaque e modais), `--radius-full` (9999px — exclusivo para pontos de status circulares, badges de avatar e barras de progresso).
 - **Tipografia:**
-  - `--font-sans`: `IBM Plex Sans` (UI, formulários, rótulos, botões, cabeçalhos de tabela).
-  - `--font-display`: `Newsreader` (exclusivo para título principal `h1` / datas em destaque).
+  - `--font-sans`: `Inter`, `IBM Plex Sans` (UI, formulários, rótulos, botões, cabeçalhos de tabela).
+  - `--font-display`: `Inter`, `IBM Plex Sans` com `letter-spacing: -0.02em` em títulos principais.
   - `--font-mono`: `JetBrains Mono` + `font-variant-numeric: tabular-nums` (exclusivo para códigos de turma, horários, notas, contagens e colunas numéricas).
   - Escala: `--fs-xs` (`0.75rem`), `--fs-sm` (`0.8125rem`), `--fs-base` (`0.875rem`), `--fs-md` (`1rem`), `--fs-lg` (`1.125rem`), `--fs-xl` (`1.375rem`). Pesos: `400`, `500`, `600` (e `700` apenas em display/títulos principais).
 

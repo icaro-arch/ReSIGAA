@@ -4,7 +4,7 @@ export const AVA_CSS = /* css */ `
   ${SHADOW_BASE_CSS}
 
   .app-shell {
-    padding-bottom: 4.5rem;
+    padding-bottom: max(64px, 4.5rem);
   }
 
   /* Topbar AVA */
@@ -16,7 +16,7 @@ export const AVA_CSS = /* css */ `
     padding: 0.5rem 1.25rem;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -54,7 +54,8 @@ export const AVA_CSS = /* css */ `
     margin: 0;
     font-family: var(--font-display);
     font-size: 0.96rem;
-    font-weight: 700;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
     line-height: 1.15;
   }
@@ -89,7 +90,7 @@ export const AVA_CSS = /* css */ `
   .ava-wrap {
     max-width: 1420px;
     margin: 0 auto;
-    padding: 1rem 1.35rem 1.5rem;
+    padding: 1rem 1.35rem 64px;
   }
 
   /* Sub-header Banner */
@@ -153,12 +154,12 @@ export const AVA_CSS = /* css */ `
   /* Left Navigation Rail */
   .ava-nav {
     background: var(--bg-surface-low);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
     padding: 0.65rem;
     position: sticky;
     top: 4.3rem;
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
   }
 
   .rail-head {
@@ -225,7 +226,7 @@ export const AVA_CSS = /* css */ `
     content: '';
     width: 3px;
     height: 14px;
-    border-radius: 99px;
+    border-radius: var(--radius-full);
     background: var(--accent);
     position: absolute;
     left: 2px;
@@ -298,21 +299,11 @@ export const AVA_CSS = /* css */ `
   .topico-card {
     position: relative;
     overflow: hidden;
-    background: var(--bg-surface-low);
-    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
     padding: 1rem 1.15rem 1.05rem;
-    box-shadow: var(--shadow-sm);
-  }
-
-  .topico-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: var(--topic-accent, var(--accent));
+    box-shadow: none;
   }
 
   .topico-card.is-done {
@@ -367,9 +358,10 @@ export const AVA_CSS = /* css */ `
 
   .topico-tab {
     padding: var(--s-1) var(--s-2);
-    border-radius: var(--radius-xs);
-    background: var(--topic-accent, var(--accent));
-    color: var(--topic-on-accent, var(--on-accent));
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-low);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
     font-family: var(--font-sans);
     font-size: var(--fs-xs);
     font-weight: 600;
@@ -410,11 +402,11 @@ export const AVA_CSS = /* css */ `
   .topico-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.08rem;
-    font-weight: 700;
+    font-size: 1.04rem;
+    font-weight: 600;
     color: var(--text-primary);
     line-height: 1.28;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
@@ -573,6 +565,19 @@ export const AVA_CSS = /* css */ `
     background: var(--accent-hover);
   }
 
+  /* Ação secundária de impressão deve ser neutra (não competir como CTA primário) */
+  #btn-print-boletim {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    font-weight: 600;
+  }
+
+  #btn-print-boletim:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-subtle);
+  }
+
   /* Tabelas modernas (Boletim + Subpáginas) */
   .modern-table-wrap {
     overflow-x: auto;
@@ -618,13 +623,13 @@ export const AVA_CSS = /* css */ `
 
   .side-box {
     background: var(--bg-surface-low);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
     padding: 0.72rem;
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
   }
 
   .side-box-head {
@@ -713,7 +718,7 @@ export const AVA_CSS = /* css */ `
     top: 4px;
     width: 10px;
     height: 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-full);
     background: var(--accent);
     border: 2px solid var(--bg-surface-low);
   }
@@ -746,7 +751,8 @@ export const AVA_CSS = /* css */ `
   .progress-pct {
     font-family: var(--font-display);
     font-size: 1.3rem;
-    font-weight: 700;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--accent);
   }
 
@@ -956,6 +962,7 @@ export const AVA_CSS = /* css */ `
     font-family: var(--font-display);
     font-size: 1.55rem;
     font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
     line-height: 1.15;
   }

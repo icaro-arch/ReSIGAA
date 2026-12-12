@@ -4,7 +4,7 @@ export const PORTAL_CSS = /* css */ `
   ${SHADOW_BASE_CSS}
 
   .app-shell {
-    padding-bottom: 5rem;
+    padding-bottom: max(64px, 5rem);
   }
 
   /* Grounded Two-Tier Institutional Header */
@@ -15,7 +15,7 @@ export const PORTAL_CSS = /* css */ `
     padding: 0;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
     pointer-events: auto;
   }
 
@@ -116,11 +116,6 @@ export const PORTAL_CSS = /* css */ `
     display: block;
     width: 100%;
     height: 100%;
-    filter: hue-rotate(14deg) saturate(0.76) brightness(1.16);
-  }
-
-  :host([data-theme="light"]) .brand-logo svg {
-    filter: hue-rotate(10deg) saturate(0.88) brightness(0.76);
   }
 
   .brand-copy {
@@ -134,10 +129,10 @@ export const PORTAL_CSS = /* css */ `
   .brand-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.24rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    line-height: 1.02;
+    font-size: 1.18rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
     color: var(--text-primary);
   }
 
@@ -571,7 +566,7 @@ export const PORTAL_CSS = /* css */ `
   .container {
     max-width: 1420px;
     margin: 0 auto;
-    padding: 1.25rem 1.5rem 1rem;
+    padding: 1.25rem 1.5rem 64px;
     display: flex;
     flex-direction: column;
     gap: 2.25rem;
@@ -589,10 +584,10 @@ export const PORTAL_CSS = /* css */ `
     position: relative;
     overflow: hidden;
     background: var(--bg-surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     padding: 1.35rem;
-    box-shadow: var(--shadow-md);
+    box-shadow: none;
   }
 
   .hub-header {
@@ -741,8 +736,8 @@ export const PORTAL_CSS = /* css */ `
   .hub-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.65rem;
-    font-weight: 700;
+    font-size: 1.55rem;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--text-primary);
     line-height: 1.15;
@@ -784,7 +779,7 @@ export const PORTAL_CSS = /* css */ `
   .seg-btn.active {
     background: var(--bg-hover);
     color: var(--accent);
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
   }
 
   /* Day Selector Strip */
@@ -981,7 +976,7 @@ export const PORTAL_CSS = /* css */ `
   .day-pill.active {
     background: var(--bg-hover);
     border-color: var(--border-strong);
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
   }
 
   .day-abbr {
@@ -1009,7 +1004,7 @@ export const PORTAL_CSS = /* css */ `
   .day-dot {
     width: 5px;
     height: 5px;
-    border-radius: 999px;
+    border-radius: var(--radius-full);
     margin-top: 0.2rem;
     background: transparent;
   }
@@ -1169,10 +1164,10 @@ export const PORTAL_CSS = /* css */ `
     position: relative;
     overflow: hidden;
     background: var(--bg-surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     padding: 1.15rem;
-    box-shadow: var(--shadow-md);
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -1340,8 +1335,8 @@ export const PORTAL_CSS = /* css */ `
   .section-title {
     margin: 0.2rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.7rem;
-    font-weight: 700;
+    font-size: 1.55rem;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--text-primary);
     line-height: 1.15;
@@ -1388,13 +1383,13 @@ export const PORTAL_CSS = /* css */ `
   .turma-card {
     position: relative;
     background: var(--bg-surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     padding: 0.95rem 1.2rem 1rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
     cursor: pointer;
     transition: border-color 0.16s ease, background-color 0.16s ease;
   }
@@ -1451,8 +1446,9 @@ export const PORTAL_CSS = /* css */ `
   .turma-name {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.06rem;
-    font-weight: 700;
+    font-size: 1.02rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
     line-height: 1.28;
   }
@@ -1606,14 +1602,14 @@ export const PORTAL_CSS = /* css */ `
 
   .attendance-bar-track {
     height: 3px;
-    border-radius: 999px;
+    border-radius: var(--radius-full);
     background: var(--bg-hover);
     overflow: hidden;
   }
 
   .attendance-bar-fill {
     height: 100%;
-    border-radius: 999px;
+    border-radius: var(--radius-full);
     background: var(--turma-color, var(--accent));
     transition: width 0.16s ease, background 0.16s ease;
   }

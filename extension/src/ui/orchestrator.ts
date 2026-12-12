@@ -15,7 +15,7 @@ import { mountPortalDiscenteUI } from '@/src/screens/portal-discente/ui';
 import { mountProgressoUI } from '@/src/screens/progresso/ui';
 import { mountProgressoCursoUI } from '@/src/screens/progresso-curso/ui';
 import { tryPassiveCaptureEstruturaCurricular } from '@/src/screens/progresso-curso/curriculum-cache';
-import { cssVars, escHtml, SCALE_TOKENS, THEME_TOKENS } from './design-tokens';
+import { cssVars, escHtml, ICONS, SCALE_TOKENS, THEME_TOKENS } from './design-tokens';
 import { ensureGlobalStyles } from './global-theme';
 
 const ROOT_ID = 'sigaa-modern-root';
@@ -121,6 +121,7 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
 
   function renderPill(busyLabel?: string) {
     pillHost!.setAttribute('data-theme', theme);
+    const themeToggleLabel = theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro';
     pillShadow.innerHTML = `
       <style>
         :host {
@@ -133,58 +134,102 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
         .pill {
           position: fixed;
           right: 16px;
-          bottom: 14px;
+          bottom: 12px;
           z-index: 2147483640;
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: var(--s-2);
-          padding: 5px var(--s-2);
+          gap: 6px;
+          padding: 4px 6px 4px 10px;
           border-radius: var(--radius-md);
-          background: var(--bg-surface);
+          background: var(--bg-elevated);
           color: var(--text-primary);
           border: 1px solid var(--border-subtle);
           box-shadow: var(--shadow-sm);
           font-family: var(--font-sans);
           font-size: 12px;
+          line-height: 1.2;
         }
-        .status {
-          padding: 2px var(--s-2);
-          border-radius: var(--radius-sm);
-          background: var(--accent-soft);
-          color: var(--text-primary);
-          font-weight: 600;
-          max-width: 220px;
+        .pill-indicator {
+          width: 6px;
+          height: 6px;
+          border-radius: var(--radius-full);
+          background: ${busyLabel ? 'var(--warning)' : uiEnabled ? 'var(--secondary)' : 'var(--text-muted)'};
+          flex-shrink: 0;
+        }
+        .pill-label {
+          color: var(--text-secondary);
+          font-weight: 500;
+          max-width: 190px;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          padding-right: 2px;
         }
-        button {
-          border: 0;
+        .pill-sep {
+          width: 1px;
+          height: 14px;
+          background: var(--border-subtle);
+          flex-shrink: 0;
+        }
+        .pill-icon-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 26px;
+          height: 26px;
+          padding: 0;
+          border: 1px solid transparent;
           border-radius: var(--radius-sm);
-          padding: 5px 10px;
-          font: inherit;
-          font-weight: 600;
+          background: transparent;
+          color: var(--text-secondary);
           cursor: pointer;
-          background: ${uiEnabled ? 'var(--accent)' : 'var(--bg-hover)'};
-          color: ${uiEnabled ? 'var(--on-accent)' : 'var(--text-primary)'};
-          transition: background 0.15s ease;
+          transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
         }
-        button:hover {
-          background: ${uiEnabled ? 'var(--accent-hover)' : 'var(--bg-elevated)'};
+        .pill-icon-btn:hover {
+          background: var(--bg-hover);
+          color: var(--text-primary);
+        }
+        .pill-icon-btn .svg-ico {
+          width: 14px;
+          height: 14px;
+          display: block;
+        }
+        .pill-btn {
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-sm);
+          padding: 4px 9px;
+          min-height: 26px;
+          font: inherit;
+          font-size: 12px;
+          font-weight: 500;
+          cursor: pointer;
+          background: var(--bg-surface-low);
+          color: var(--text-primary);
+          transition: background-color 0.14s ease, border-color 0.14s ease;
+        }
+        .pill-btn:hover {
+          background: var(--bg-hover);
+          border-color: var(--border-field);
         }
         button:focus-visible {
           outline: 2px solid var(--focus-ring);
           outline-offset: 2px;
         }
       </style>
-      <div class="pill">
-        <span class="status">${escHtml(busyLabel ? `... ${busyLabel}` : screen.title)}</span>
-        <button type="button" id="toggle-ui">
-          ${uiEnabled ? 'Ver Original' : 'UI Moderna'}
+      <div class="pill" aria-busy="${busyLabel ? 'true' : 'false'}">
+        <span class="pill-indicator" aria-hidden="true"></span>
+        <span class="pill-label">${escHtml(busyLabel ? `${busyLabel}…` : screen.title)}</span>
+        <span class="pill-sep" aria-hidden="true"></span>
+        <button type="button" class="pill-icon-btn" id="toggle-theme" aria-label="${themeToggleLabel}" title="${themeToggleLabel}">
+          ${theme === 'dark' ? ICONS.sun : ICONS.moon}
+        </button>
+        <button type="button" class="pill-btn" id="toggle-ui">
+          ${uiEnabled ? 'Ver Original' : 'Ativar UI Moderna'}
         </button>
       </div>
     `;
 
+    pillShadow.getElementById('toggle-theme')?.addEventListener('click', toggleTheme);
     pillShadow.getElementById('toggle-ui')?.addEventListener('click', () => {
       uiEnabled = !uiEnabled;
       syncLocalCache(uiEnabled, theme);

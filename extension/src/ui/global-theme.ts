@@ -8,7 +8,7 @@ import { LEVEL1_CSS } from './level1';
 const STYLE_ID = 'sigaa-modern-global-style';
 const FONTS_LINK_ID = 'sigaa-nocturne-fonts';
 const FONTS_URL =
-  'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap';
+  'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap';
 
 const CLOAK_CSS = /* css */ `
   /* Cloak instantâneo no document_start para evitar flash da tela antiga (FOUC) */

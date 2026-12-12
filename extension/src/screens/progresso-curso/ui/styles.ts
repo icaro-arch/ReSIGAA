@@ -15,7 +15,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     min-height: 100vh;
     background: var(--bg-app);
     color: var(--text-primary);
-    padding-bottom: 4.5rem;
+    padding-bottom: max(64px, 5rem);
   }
 
   .pc-topbar-wrap {
@@ -57,6 +57,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     font-family: var(--font-display);
     font-size: var(--fs-lg);
     font-weight: 600;
+    letter-spacing: -0.02em;
     line-height: 1.2;
     color: var(--text-primary);
     white-space: nowrap;
@@ -108,7 +109,8 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   .pc-tab-btn.is-active {
     background: var(--bg-surface);
     color: var(--accent);
-    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border-subtle);
+    box-shadow: none;
   }
 
   .pc-actions {
@@ -196,7 +198,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   .pc-main {
     max-width: 1520px;
     margin: 0 auto;
-    padding: var(--s-4) var(--s-5) 0;
+    padding: var(--s-4) var(--s-5) 64px;
     display: flex;
     flex-direction: column;
     gap: var(--s-4);
@@ -449,14 +451,15 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     align-items: center;
     gap: 6px;
     font-size: var(--fs-xs);
-    color: var(--text-muted);
+    font-weight: 500;
+    color: var(--text-secondary);
     white-space: nowrap;
   }
 
   .legend-swatch {
-    width: 10px;
-    height: 3px;
-    border-radius: var(--radius-full);
+    width: 14px;
+    height: 5px;
+    border-radius: var(--radius-xs);
     flex-shrink: 0;
   }
 
@@ -470,6 +473,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     overflow-y: visible;
     padding: var(--s-3);
     scrollbar-width: thin;
+    scrollbar-gutter: stable;
     scrollbar-color: var(--border-field) transparent;
   }
 
@@ -481,13 +485,13 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   .board-columns {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(var(--period-count, 10), minmax(196px, 212px));
-    gap: var(--s-3);
+    grid-template-columns: repeat(var(--period-count, 10), minmax(156px, 184px));
+    gap: 10px;
     align-items: start;
   }
 
   .board-frame.is-compact .board-columns {
-    grid-template-columns: repeat(var(--period-count, 10), minmax(146px, 160px));
+    grid-template-columns: repeat(var(--period-count, 10), minmax(136px, 152px));
     gap: var(--s-2);
   }
 
@@ -496,7 +500,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   }
 
   .board-frame.is-fit .board-columns {
-    grid-template-columns: repeat(var(--period-count, 10), minmax(108px, 1fr));
+    grid-template-columns: repeat(var(--period-count, 10), minmax(96px, 1fr));
     gap: 6px;
   }
 
@@ -565,9 +569,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
 
   .period-title {
     font-size: var(--fs-xs);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-weight: 600;
     color: var(--text-secondary);
   }
 
@@ -883,6 +885,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     font-family: var(--font-display);
     font-size: var(--fs-md);
     font-weight: 600;
+    letter-spacing: -0.02em;
   }
 
   .optatives-grid {

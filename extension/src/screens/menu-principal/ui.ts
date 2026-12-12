@@ -53,7 +53,7 @@ const MENU_PRINCIPAL_CSS = /* css */ `
   .container {
     max-width: 880px;
     margin: 0 auto;
-    padding: var(--s-10) var(--s-6) var(--s-8);
+    padding: var(--s-10) var(--s-6) 64px;
     text-align: left;
   }
 
@@ -65,9 +65,9 @@ const MENU_PRINCIPAL_CSS = /* css */ `
 
   .page-title {
     font-family: var(--font-display);
-    font-size: 1.65rem;
+    font-size: 1.6rem;
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
     line-height: 1.2;
     color: var(--text-primary);
     margin: 0;
@@ -271,7 +271,7 @@ const MENU_PRINCIPAL_CSS = /* css */ `
     }
 
     .container {
-      padding: var(--s-6) var(--s-4);
+      padding: var(--s-6) var(--s-4) 64px;
     }
 
     .hero-grid {

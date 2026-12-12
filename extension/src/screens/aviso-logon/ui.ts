@@ -13,7 +13,7 @@ const AVISO_LOGON_CSS = /* css */ `
   .aviso-wrap {
     max-width: 820px;
     margin: 0 auto;
-    padding: 2rem 1.5rem 1.5rem;
+    padding: 2rem 1.5rem 64px;
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
@@ -21,10 +21,10 @@ const AVISO_LOGON_CSS = /* css */ `
 
   .notice-card {
     background: var(--bg-surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     padding: 1.5rem;
-    box-shadow: var(--shadow-md);
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     gap: 1.2rem;
@@ -43,10 +43,10 @@ const AVISO_LOGON_CSS = /* css */ `
   .notice-title {
     margin: 0.25rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.48rem;
-    font-weight: 700;
+    font-size: 1.44rem;
+    font-weight: 600;
     line-height: 1.2;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
   }
 
@@ -56,12 +56,12 @@ const AVISO_LOGON_CSS = /* css */ `
     overflow: hidden;
     border: 1px solid var(--border);
     background: var(--bg-surface-low);
-    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    transition: border-color 0.16s ease;
   }
 
   .notice-banner-link:hover {
     border-color: var(--accent);
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
   }
 
   .notice-banner-frame {
@@ -118,7 +118,7 @@ const AVISO_LOGON_CSS = /* css */ `
 
   @media (max-width: 640px) {
     .aviso-wrap {
-      padding: 1.25rem 1rem;
+      padding: 1.25rem 1rem 64px;
     }
 
     .notice-card {
