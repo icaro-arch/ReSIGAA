@@ -223,20 +223,30 @@ export function enhanceLevel1ScheduleCodes(doc: Document): number {
   });
 
   // Dica discreta em campos de busca por horário (ex.: Consulta Geral de Turmas)
+  const TEXT_INPUT_SELECTOR =
+    'input[type="text"], input[type="search"], input:not([type])';
+  const BLOCKED_INPUT_TYPES = new Set(['checkbox', 'radio', 'hidden', 'submit', 'button', 'reset', 'image', 'file']);
   const candidateInputs = new Set<HTMLInputElement>();
   doc.querySelectorAll<HTMLTableRowElement>('tr').forEach((tr) => {
     const headerText = tr.querySelector('th, label')?.textContent ?? '';
     if (!/hor[aá]rio/i.test(headerText)) return;
-    const inp = tr.querySelector<HTMLInputElement>('input[type="text"], input[type="search"], input:not([type])');
-    if (inp) candidateInputs.add(inp);
+    const inp = tr.querySelector<HTMLInputElement>(TEXT_INPUT_SELECTOR);
+    if (inp && !BLOCKED_INPUT_TYPES.has((inp.type || '').toLowerCase())) {
+      candidateInputs.add(inp);
+    }
   });
   doc
-    .querySelectorAll<HTMLInputElement>('input[id*="horario" i]:not([type="hidden"]), input[name*="horario" i]:not([type="hidden"])')
+    .querySelectorAll<HTMLInputElement>(
+      'input[id*="horario" i]:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="file"]), input[name*="horario" i]:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="file"])',
+    )
     .forEach((inp) => {
-      candidateInputs.add(inp);
+      if (!BLOCKED_INPUT_TYPES.has((inp.type || '').toLowerCase())) {
+        candidateInputs.add(inp);
+      }
     });
 
   for (const inp of candidateInputs) {
+    if (BLOCKED_INPUT_TYPES.has((inp.type || '').toLowerCase())) continue;
     if (inp.hasAttribute('data-sigaa-sched-hint')) continue;
     const container = inp.closest('td') ?? inp.parentElement;
     if (container?.querySelector('.sg-sched-hint[data-sigaa-sched-hint]')) continue;

@@ -268,7 +268,7 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     text-indent: 0 !important;
   }
 
-  html.sigaa-level1-active nav.breadcrumb {
+  html.sigaa-level1-active :is(nav.breadcrumb, #conteudo nav.breadcrumb, #conteudo .breadcrumb, #conteudo #breadcrumb, .migalha) {
     font-size: var(--sg-fs-sm) !important;
     color: var(--sg-text-muted) !important;
     background-color: transparent !important;

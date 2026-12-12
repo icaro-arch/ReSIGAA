@@ -47,13 +47,7 @@ export const LEVEL1_FORMS_CSS = /* css */ `
   html.sigaa-level1-active table.formulario tfoot :is(td, th) {
     border-top: 1px solid var(--sg-border-subtle) !important;
     padding: var(--sg-s-3) !important;
-    background-color: var(--sg-bg-surface) !important;
-  }
-
-  html.sigaa-level1-active #conteudo table.formulario tfoot {
-    position: sticky;
-    bottom: 0;
-    z-index: 4;
+    background-color: transparent !important;
   }
 
   html.sigaa-level1-active :is(tfoot td, td.acoes) > :is(input, button, a) + :is(input, button, a) {

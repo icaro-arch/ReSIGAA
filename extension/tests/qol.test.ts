@@ -115,7 +115,13 @@ describe('QoL Estudantil & Calouros — Decodificador, Guia, RU Multi-campus e A
     const html = `<!DOCTYPE html><html><body>
       <form id="formConsulta">
         <input type="hidden" name="javax.faces.ViewState" value="j_id35M12" />
-        <input type="text" name="horario" value="35M12" />
+        <table class="formulario">
+          <tr>
+            <td><input type="checkbox" id="formConsulta:checkHorario" /></td>
+            <th><label for="formConsulta:inputHorario">Horário:</label></th>
+            <td><input type="text" id="formConsulta:inputHorario" name="horario" value="35M12" /></td>
+          </tr>
+        </table>
         <select><option value="24T34">24T34</option></select>
         <table class="listagem">
           <tbody>

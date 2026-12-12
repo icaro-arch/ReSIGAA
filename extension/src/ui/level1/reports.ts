@@ -50,7 +50,7 @@ export const LEVEL1_REPORTS_CSS = /* css */ `
     color: var(--sg-text-primary) !important;
   }
 
-  html.sigaa-level1-active.sigaa-l1-report :is(#relatorio-container, #relatorio-paisagem-container, #relatorio) :is(thead, thead tr, thead th, thead td, tr.titulo, tr.titulo > th, tr.titulo > td, tr.header, tr.header > th, tr.header > td, .tabelaRelatorio th, .tabelaRelatorio thead td) {
+  html.sigaa-level1-active.sigaa-l1-report :is(#relatorio-container, #relatorio-paisagem-container, #relatorio) :is(thead, thead tr, thead th, thead td, tr.titulo, tr.titulo > th, tr.titulo > td, tr.header, tr.header > th, tr.header > td, .tabelaRelatorio th, .tabelaRelatorio thead td, table th) {
     background-color: var(--sg-bg-surface-low) !important;
     background-image: none !important;
     color: var(--sg-text-primary) !important;

@@ -103,6 +103,13 @@ export const LEVEL1_TABLES_CSS = /* css */ `
     vertical-align: middle !important;
   }
 
+  html.sigaa-level1-active .infoAltRem img {
+    background-color: var(--sg-bg-surface-low) !important;
+    border: 1px solid var(--sg-border) !important;
+    padding: 2px !important;
+    border-radius: var(--sg-radius-xs) !important;
+  }
+
   html.sigaa-level1-active:not([data-sigaa-theme="light"]) :is(
     .infoAltRem img,
     table img[src*="/img/"]:not(.fotoPerfil):not([src*="foto" i]):not([src*="avatar" i]):not([src*="logo" i]):not([src*="brasao" i]),
@@ -112,7 +119,8 @@ export const LEVEL1_TABLES_CSS = /* css */ `
     .ThemeOfficeMenu img,
     .ThemeOfficeSubMenu img
   ) {
-    background-color: color-mix(in srgb, var(--sg-text-primary) 85%, transparent) !important;
+    background-color: color-mix(in srgb, var(--sg-text-primary) 80%, transparent) !important;
+    border: 1px solid var(--sg-border) !important;
     padding: 2px !important;
     border-radius: var(--sg-radius-xs) !important;
   }
