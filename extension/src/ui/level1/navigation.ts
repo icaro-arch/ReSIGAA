@@ -196,4 +196,137 @@ export const LEVEL1_NAVIGATION_CSS = /* css */ `
   html.sigaa-level1-active .paginacao {
     color: var(--sg-text-secondary) !important;
   }
+
+  /* RichFaces Dropdown Menus, Tree e Toolbars */
+  html.sigaa-level1-active :is(.rich-ddmenu-label, .rich-ddmenu-label-unselect) {
+    background: none !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: var(--sg-text-primary) !important;
+    border: 1px solid transparent !important;
+    border-radius: var(--sg-radius-sm) !important;
+  }
+
+  html.sigaa-level1-active .rich-ddmenu-label-select {
+    background-color: var(--sg-bg-hover) !important;
+    background-image: none !important;
+    color: var(--sg-text-primary) !important;
+    border-color: var(--sg-border) !important;
+  }
+
+  html.sigaa-level1-active :is(.rich-menu-list-border, .rich-menu-list-bg) {
+    background-color: var(--sg-bg-elevated) !important;
+    background-image: none !important;
+    border: 1px solid var(--sg-border-subtle) !important;
+    border-radius: var(--sg-radius-sm) !important;
+    box-shadow: var(--sg-shadow-sm) !important;
+  }
+
+  html.sigaa-level1-active :is(.rich-menu-item, .rich-menu-group) {
+    background-color: transparent !important;
+    background-image: none !important;
+    color: var(--sg-text-primary) !important;
+  }
+
+  html.sigaa-level1-active :is(.rich-menu-item-hover, .rich-menu-group-hover) {
+    background-color: var(--sg-bg-hover) !important;
+    background-image: none !important;
+    color: var(--sg-text-primary) !important;
+    border-color: transparent !important;
+  }
+
+  html.sigaa-level1-active .rich-menu-item-label {
+    color: inherit !important;
+  }
+
+  html.sigaa-level1-active .rich-menu-item-disabled {
+    color: var(--sg-text-muted) !important;
+    opacity: 0.6 !important;
+  }
+
+  html.sigaa-level1-active .rich-menu-separator {
+    background-color: transparent !important;
+    border-top: 1px solid var(--sg-border) !important;
+  }
+
+  html.sigaa-level1-active :is(.rich-tree, .rich-tree-node) {
+    background-color: transparent !important;
+    background-image: none !important;
+    color: var(--sg-text-primary) !important;
+  }
+
+  html.sigaa-level1-active .rich-tree-node-text {
+    color: var(--sg-text-primary) !important;
+    border-radius: var(--sg-radius-xs) !important;
+    padding: 2px var(--sg-s-1) !important;
+  }
+
+  html.sigaa-level1-active .rich-tree-node-highlighted {
+    background-color: var(--sg-bg-hover) !important;
+    color: var(--sg-text-primary) !important;
+    text-decoration: none !important;
+  }
+
+  html.sigaa-level1-active .rich-tree-node-selected {
+    background-color: var(--sg-accent-soft) !important;
+    color: var(--sg-text-primary) !important;
+    font-weight: 600 !important;
+    border-color: var(--sg-border-strong) !important;
+  }
+
+  html.sigaa-level1-active :is(.rich-tool-bar, .rich-toolbar) {
+    background-color: var(--sg-bg-surface-low) !important;
+    background-image: none !important;
+    border: 1px solid var(--sg-border) !important;
+    border-radius: var(--sg-radius-sm) !important;
+    color: var(--sg-text-primary) !important;
+  }
+
+  html.sigaa-level1-active :is(.rich-tool-bar-item, .rich-toolbar-item) {
+    background-color: transparent !important;
+    background-image: none !important;
+    color: var(--sg-text-primary) !important;
+    padding: var(--sg-s-1) var(--sg-s-2) !important;
+  }
+
+  /* Abas legadas (.abas / .aba) */
+  html.sigaa-level1-active .abas {
+    background: none !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--sg-border) !important;
+    margin-bottom: var(--sg-s-4) !important;
+  }
+
+  html.sigaa-level1-active .abas ul {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: var(--sg-s-1) !important;
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html.sigaa-level1-active :is(.aba, .abas li) {
+    background: none !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    color: var(--sg-text-secondary) !important;
+    padding: var(--sg-s-2) var(--sg-s-3) !important;
+    font-size: var(--sg-fs-sm) !important;
+    font-weight: 500 !important;
+  }
+
+  html.sigaa-level1-active :is(.aba, .abas li):hover {
+    color: var(--sg-text-primary) !important;
+  }
+
+  html.sigaa-level1-active :is(.aba.ativa, .aba.selecionada, .aba-ativa, .abas li.ativa, .abas li.selecionada, .abas li.on) {
+    color: var(--sg-text-primary) !important;
+    font-weight: 600 !important;
+    border-bottom-color: var(--sg-accent) !important;
+  }
 `;

@@ -6,7 +6,7 @@ export const LEVEL1_FEEDBACK_CSS = /* css */ `
     margin-bottom: var(--sg-s-4) !important;
   }
 
-  html.sigaa-level1-active :is(ul.erros, ul.warning, ul.info, ul.success, ul.sucesso, .rich-messages, .msgErro, div.warning) {
+  html.sigaa-level1-active :is(ul.erros, ul.warning, ul.info, ul.success, ul.sucesso, .rich-messages, .msgErro, div.warning, div.info, div.sucesso, div.erro, .caixa-ajuda, .observacao, .aviso) {
     list-style: none !important;
     margin: 0 0 var(--sg-s-4) !important;
     padding: var(--sg-s-3) var(--sg-s-4) !important;
@@ -23,22 +23,23 @@ export const LEVEL1_FEEDBACK_CSS = /* css */ `
     padding: 2px 0 !important;
   }
 
-  html.sigaa-level1-active :is(ul.erros, .msgErro) {
+  html.sigaa-level1-active :is(ul.erros, .msgErro, div.erro) {
     background-color: var(--sg-danger-container) !important;
     border-color: color-mix(in srgb, var(--sg-danger) 45%, transparent) !important;
   }
 
-  html.sigaa-level1-active :is(ul.warning, div.warning) {
+  html.sigaa-level1-active :is(ul.warning, div.warning, .aviso) {
     background-color: var(--sg-warning-soft) !important;
     border-color: color-mix(in srgb, var(--sg-warning) 45%, transparent) !important;
   }
 
-  html.sigaa-level1-active ul.info {
+  html.sigaa-level1-active :is(ul.info, div.info, .caixa-ajuda, .observacao) {
     background-color: var(--sg-bg-surface-low) !important;
     border-color: var(--sg-border-subtle) !important;
+    color: var(--sg-text-secondary) !important;
   }
 
-  html.sigaa-level1-active :is(ul.success, ul.sucesso) {
+  html.sigaa-level1-active :is(ul.success, ul.sucesso, div.sucesso) {
     background-color: var(--sg-success-soft) !important;
     border-color: color-mix(in srgb, var(--sg-success) 45%, transparent) !important;
   }

@@ -82,10 +82,54 @@ describe('Camada Universal Nível 1 — Primitivos, Tokens e Segurança JSF', ()
       '.ydlg-hd',
       '#relatorio-cabecalho',
       '#relatorio-rodape',
+      '.tabelaRelatorio th',
       '.botoes',
+      '.botoes-show',
+      'div.operacoes',
+      'ul.acoes',
+      'td.acoes',
+      '.menu-botoes',
+      'tfoot',
+      'tfoot tr',
+      'tfoot td',
+      '#corpo',
+      '#conteudo-principal',
+      'body > form',
+      'body > table:not(.rich-mp-content-table)',
+      '.sg-sched-code',
+      '.rich-menu-item',
+      '.rich-ddmenu-label',
+      '.rich-tree-node',
+      '.rich-tool-bar',
+      '.abas',
+      '.aba',
+      '.caixa-ajuda',
+      '.observacao',
+      '.aviso',
+      'div.info',
+      'div.sucesso',
+      'div.erro',
+      'input[type="image"]',
     ];
     for (const sel of requiredSelectors) {
       expect(GLOBAL_CSS).toContain(sel);
+    }
+    expect(GLOBAL_CSS).toContain('padding-bottom: 64px');
+  });
+
+  it('não contém cores hex/rgb literais nem padrões decorativos banidos em LEVEL1_SCREEN_SECTIONS', () => {
+    const bannedPattern = /linear-gradient|radial-gradient|backdrop-filter|background-clip:\s*text/i;
+    const literalColorInDecl = /(^|[;\s:])[^;{}]*(#[0-9a-fA-F]{3,8}\b|rgba?\s*\()/i;
+
+    for (const section of LEVEL1_SCREEN_SECTIONS) {
+      expect(section).not.toMatch(bannedPattern);
+      const blockRegex = /([^{}]+)\{([^{}]*)\}/g;
+      let match: RegExpExecArray | null;
+      while ((match = blockRegex.exec(section)) !== null) {
+        const selector = (match[1] ?? '').trim();
+        const body = match[2] ?? '';
+        expect(body, `Cor literal em declaração para "${selector}"`).not.toMatch(literalColorInDecl);
+      }
     }
   });
 
@@ -230,5 +274,37 @@ describe('Camada Universal Nível 1 — Primitivos, Tokens e Segurança JSF', ()
     expect(document.documentElement.classList.contains('sigaa-l1-report')).toBe(true);
     expect(document.documentElement.getAttribute('data-sigaa-theme')).toBe('light');
     expect(document.getElementById('sigaa-control-pill')?.getAttribute('data-theme')).toBe('light');
+  });
+
+  it('monta páginas JSP legadas sem #conteudo (#corpo e body > form) preservando ViewState', () => {
+    const fontPlaceholder = document.createElement('meta');
+    fontPlaceholder.id = 'sigaa-nocturne-fonts';
+    document.head.appendChild(fontPlaceholder);
+
+    document.body.innerHTML = `
+      <form id="legacyForm">
+        <input type="hidden" name="javax.faces.ViewState" value="vs-legacy">
+        <div id="corpo">
+          <div class="caixa-ajuda">Ajuda de preenchimento</div>
+          <table class="listagem">
+            <thead><tr><td>Código</td><td>Horário</td></tr></thead>
+            <tbody>
+              <tr class="linhaPar">
+                <td>CK0211</td>
+                <td><span class="sg-sched-code" title="Seg e Qua 08:00-10:00">24M12</span></td>
+              </tr>
+            </tbody>
+            <tfoot><tr><td colspan="2"><input type="submit" value="Buscar"></td></tr></tfoot>
+          </table>
+        </div>
+      </form>
+    `;
+
+    mountModernExperience(document, { uiEnabled: true, theme: 'dark' });
+
+    expect(document.documentElement.classList.contains('sigaa-level1-active')).toBe(true);
+    expect(document.documentElement.classList.contains('sigaa-l1-report')).toBe(false);
+    expect(document.querySelectorAll('input[name="javax.faces.ViewState"]').length).toBe(1);
+    expect(document.querySelector('.sg-sched-code')?.textContent).toBe('24M12');
   });
 });

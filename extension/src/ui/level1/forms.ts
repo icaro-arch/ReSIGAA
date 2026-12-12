@@ -35,23 +35,41 @@ export const LEVEL1_FORMS_CSS = /* css */ `
     padding: var(--sg-s-2) var(--sg-s-3) !important;
   }
 
-  html.sigaa-level1-active table.formulario tfoot td {
+  html.sigaa-level1-active tfoot,
+  html.sigaa-level1-active tfoot tr,
+  html.sigaa-level1-active tfoot td,
+  html.sigaa-level1-active tfoot th {
+    background: transparent !important;
     background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  html.sigaa-level1-active table.formulario tfoot :is(td, th) {
     border-top: 1px solid var(--sg-border-subtle) !important;
     padding-top: var(--sg-s-4) !important;
   }
 
+  html.sigaa-level1-active :is(tfoot td, td.acoes) > :is(input, button, a) + :is(input, button, a) {
+    margin-left: var(--sg-s-2) !important;
+  }
+
+  html.sigaa-level1-active tr.subFormulario {
+    background-color: var(--sg-bg-surface-low) !important;
+    background-image: none !important;
+  }
+
   html.sigaa-level1-active td.subFormulario,
-  html.sigaa-level1-active tr.subFormulario td,
+  html.sigaa-level1-active tr.subFormulario > td,
+  html.sigaa-level1-active tr.subFormulario > th,
   html.sigaa-level1-active table.subFormulario > caption {
-    background-color: transparent !important;
+    background-color: var(--sg-bg-surface-low) !important;
     background-image: none !important;
     color: var(--sg-text-primary) !important;
-    font-size: var(--sg-fs-sm) !important;
+    font-size: var(--sg-fs-base) !important;
     font-weight: 600 !important;
     border: 0 !important;
     border-bottom: 1px solid var(--sg-border) !important;
-    padding: var(--sg-s-4) var(--sg-s-3) var(--sg-s-2) !important;
+    padding: var(--sg-s-3) var(--sg-s-3) var(--sg-s-2) !important;
     text-align: left !important;
   }
 
@@ -153,22 +171,48 @@ export const LEVEL1_FORMS_CSS = /* css */ `
     cursor: not-allowed !important;
   }
 
-  html.sigaa-level1-active :is(tfoot, .botoes, .form-actions) input[type="submit"]:not([value*="Cancelar" i]):not([value*="Voltar" i]):not([value*="Limpar" i]):not([value*="Fechar" i]):not([value*="Remover" i]):not([value*="Excluir" i]) {
+  html.sigaa-level1-active :is(tfoot, .botoes, .botoes-show, .form-actions, div.operacoes) :is(input[type="submit"], button[type="submit"]):not([value*="Cancelar" i]):not([value*="Voltar" i]):not([value*="Limpar" i]):not([value*="Fechar" i]):not([value*="Remover" i]):not([value*="Excluir" i]) {
     background-color: var(--sg-accent) !important;
     color: var(--sg-on-accent) !important;
     border-color: var(--sg-accent) !important;
     font-weight: 600 !important;
   }
 
-  html.sigaa-level1-active :is(tfoot, .botoes, .form-actions) input[type="submit"]:not([value*="Cancelar" i]):not([value*="Voltar" i]):not([value*="Limpar" i]):not([value*="Fechar" i]):not([value*="Remover" i]):not([value*="Excluir" i]):hover {
+  html.sigaa-level1-active :is(tfoot, .botoes, .botoes-show, .form-actions, div.operacoes) :is(input[type="submit"], button[type="submit"]):not([value*="Cancelar" i]):not([value*="Voltar" i]):not([value*="Limpar" i]):not([value*="Fechar" i]):not([value*="Remover" i]):not([value*="Excluir" i]):hover {
     background-color: var(--sg-accent-hover) !important;
     border-color: var(--sg-accent-hover) !important;
   }
 
-  html.sigaa-level1-active :is(.botoes, .form-actions) {
+  html.sigaa-level1-active :is(.botoes, .botoes-show, .form-actions, div.operacoes, ul.acoes, .menu-botoes) {
     margin-top: var(--sg-s-4) !important;
+    background: transparent !important;
     background-color: transparent !important;
+    background-image: none !important;
     border: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: var(--sg-s-2) !important;
+  }
+
+  html.sigaa-level1-active :is(ul.acoes, .menu-botoes) li {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+
+  html.sigaa-level1-active td.acoes {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    white-space: nowrap !important;
   }
 
   html.sigaa-level1-active :is(span.info, span.fontePequena, .ajuda) {
