@@ -469,8 +469,8 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
 
   .board-viewport {
     position: relative;
-    overflow-x: auto;
-    overflow-y: visible;
+    overflow: auto;
+    max-height: clamp(340px, calc(100vh - 280px), 560px);
     padding: var(--s-3);
     scrollbar-width: thin;
     scrollbar-gutter: stable;
@@ -485,13 +485,13 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   .board-columns {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(var(--period-count, 10), minmax(156px, 184px));
-    gap: 10px;
+    grid-template-columns: repeat(var(--period-count, 10), minmax(148px, 172px));
+    gap: var(--s-2);
     align-items: start;
   }
 
   .board-frame.is-compact .board-columns {
-    grid-template-columns: repeat(var(--period-count, 10), minmax(136px, 152px));
+    grid-template-columns: repeat(var(--period-count, 10), minmax(132px, 148px));
     gap: var(--s-2);
   }
 
@@ -571,6 +571,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--text-secondary);
+    white-space: nowrap;
   }
 
   .period-ch {
@@ -578,6 +579,8 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     font-variant-numeric: tabular-nums;
     font-size: var(--fs-xs);
     color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .period-cards {
@@ -1238,8 +1241,8 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
 
   .planner-board-viewport {
     position: relative;
-    overflow-x: auto;
-    overflow-y: visible;
+    overflow: auto;
+    max-height: clamp(360px, calc(100vh - 260px), 620px);
     padding: var(--s-3);
     scrollbar-width: thin;
     scrollbar-color: var(--border-field) transparent;

@@ -874,9 +874,11 @@ export function mountProgressoCursoUI(
     const preview = col.querySelector<HTMLElement>('[data-drop-preview]');
     if (preview) {
       if (check.ok) {
-        const courseCh = byCode.get(draggingPayload.code)?.ch ?? 0;
-        const currentCh =
-          plan.semesters[targetSemIdx]?.courses.reduce((s, c) => s + (byCode.get(c)?.ch ?? 0), 0) ?? 0;
+        const courseCh = Number(byCode.get(draggingPayload.code)?.ch) || 0;
+        let currentCh = 0;
+        for (const c of plan.semesters[targetSemIdx]?.courses ?? []) {
+          currentCh += Number(byCode.get(c)?.ch) || 0;
+        }
         preview.textContent = `+${courseCh}h → ${currentCh + courseCh}h / ${plan.maxCh}h · Soltar aqui`;
       } else {
         preview.textContent = check.message ?? 'Não permitido neste semestre';

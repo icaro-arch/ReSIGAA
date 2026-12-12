@@ -455,10 +455,11 @@ export function validateCoursePlacement(params: {
   }
 
   // Valida limite de CH do semestre destino
-  const currentCh = targetSem.courses.reduce((sum, code) => {
-    if (movingFromSemesterIdx === targetSemesterIdx && code === courseCode) return sum;
-    return sum + (coursesByCode.get(code)?.ch ?? 0);
-  }, 0);
+  let currentCh = 0;
+  for (const code of targetSem.courses) {
+    if (movingFromSemesterIdx === targetSemesterIdx && code === courseCode) continue;
+    currentCh += Number(coursesByCode.get(code)?.ch) || 0;
+  }
   const nextCh = currentCh + course.ch;
   if (maxCh > 0 && nextCh > maxCh) {
     return {

@@ -370,7 +370,11 @@ function parseDetailedCh(cellText: string): number {
   const clean = normalizeSpace(cellText);
   const matches = [...clean.matchAll(/(\d+)\s*h\b/gi)];
   if (matches.length === 0) return 0;
-  return matches.reduce((sum, m) => sum + (m[1] ? Number.parseInt(m[1], 10) : 0), 0);
+  let total = 0;
+  for (const m of matches) {
+    total += m[1] ? Number.parseInt(m[1], 10) : 0;
+  }
+  return total;
 }
 
 /**

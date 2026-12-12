@@ -486,7 +486,10 @@ function renderSemesterColumn(
   byCode: ReadonlyMap<string, CurriculumCourse>,
   armedCourseCode: string | null,
 ): string {
-  const semCh = sem.courses.reduce((sum, code) => sum + (byCode.get(code)?.ch ?? 0), 0);
+  let semCh = 0;
+  for (const code of sem.courses) {
+    semCh += Number(byCode.get(code)?.ch) || 0;
+  }
   const ratio = plan.maxCh > 0 ? Math.min(100, Math.round((semCh / plan.maxCh) * 100)) : 0;
   const isOver = plan.maxCh > 0 && semCh > plan.maxCh;
 

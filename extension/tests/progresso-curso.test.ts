@@ -509,4 +509,95 @@ describe('Progresso no Curso — Sync em Background, Persistência e UI Shadow D
     const vs = doc.querySelector<HTMLInputElement>('input[name="javax.faces.ViewState"]');
     expect(vs?.value).toBe('[VIEWSTATE]');
   });
+
+  it('renderiza period-ch numérico mesmo se Array.prototype.reduce for sobrescrito (Prototype.js) ou ch vier como string', async () => {
+    const { renderFlowchartView } = await import('../src/screens/progresso-curso/ui/flowchart-view');
+    const origReduce = Array.prototype.reduce;
+    // Simula comportamento do Prototype.js em páginas legadas do SIGAA
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (Array.prototype as any).reduce = function (this: unknown[]) {
+      return this.length > 1 ? this : this[0];
+    };
+    try {
+      const expr = parseRequirementExpr('');
+      const model = {
+        student: {
+          matricula: '000000',
+          nome: 'DISCENTE TESTE',
+          curso: 'ENG',
+          matriz: 'MTN',
+          estrutura: '2024.1',
+          portalHref: null,
+        },
+        periods: [1],
+        courses: [
+          {
+            codigo: 'CB0704',
+            nome: 'CALCULO I',
+            displayName: 'Cálculo I',
+            ch: '64' as unknown as number,
+            periodo: 1,
+            natureza: 'OBRIGATORIA' as const,
+            rawStatus: 'cursado' as const,
+            effectiveStatus: 'cursado' as const,
+            prereqRaw: '',
+            coreqRaw: '',
+            equivRaw: '',
+            prereqExpr: expr,
+            coreqExpr: expr,
+            equivCodes: [],
+            prereqCodes: [],
+            coreqCodes: [],
+            areaMeta: inferCourseMeta('CB0704', 'CALCULO I'),
+          },
+          {
+            codigo: 'CK0211',
+            nome: 'FUNDAMENTOS',
+            displayName: 'Fundamentos',
+            ch: 96,
+            periodo: 1,
+            natureza: 'OBRIGATORIA' as const,
+            rawStatus: 'cursado' as const,
+            effectiveStatus: 'cursado' as const,
+            prereqRaw: '',
+            coreqRaw: '',
+            equivRaw: '',
+            prereqExpr: expr,
+            coreqExpr: expr,
+            equivCodes: [],
+            prereqCodes: [],
+            coreqCodes: [],
+            areaMeta: inferCourseMeta('CK0211', 'FUNDAMENTOS'),
+          },
+        ],
+        edges: [],
+        goals: {},
+        catalogSyncedAt: null,
+        stats: {
+          obrigatoriaTotalCh: 160,
+          obrigatoriaConcluidaCh: 160,
+          obrigatoriaEmCursoCh: 0,
+          optativaConcluidaCh: 0,
+          optativaEmCursoCh: 0,
+        },
+      };
+      const html = renderFlowchartView(
+        model,
+        {
+          search: '',
+          statusFilter: 'all',
+          density: 'comfortable',
+          selectedCode: null,
+          hoveredCode: null,
+        },
+        false,
+      );
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const chText = parsed.querySelector('.period-ch')?.textContent?.trim();
+      expect(chText).toBe('160h');
+      expect(html).not.toContain('[object Object]');
+    } finally {
+      Array.prototype.reduce = origReduce;
+    }
+  });
 });

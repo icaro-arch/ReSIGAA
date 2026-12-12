@@ -213,7 +213,10 @@ export function renderFlowchartView(
   const columnsHtml = periods
     .map((period) => {
       const periodCourses = mandatory.filter((c) => c.periodo === period);
-      const periodCh = periodCourses.reduce((acc, c) => acc + c.ch, 0);
+      let periodCh = 0;
+      for (const c of periodCourses) {
+        periodCh += Number(c.ch) || 0;
+      }
       return `
         <section class="period-col" aria-label="${period}º período">
           <header class="period-header">
