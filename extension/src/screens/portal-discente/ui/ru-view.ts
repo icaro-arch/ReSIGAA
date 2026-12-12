@@ -5,6 +5,9 @@ import { toIsoDate } from '@/src/core/course-meta';
 import {
   buildRuUrl,
   getDefaultRuMeal,
+  getRuCampusLabel,
+  getSelectedRuCampus,
+  RU_CAMPUSES,
   type RuDayCardapio,
   type RuMealKey,
 } from '@/src/core/ru-cardapio';
@@ -22,16 +25,28 @@ export function renderRuHubBody(
   cardapio: RuDayCardapio | null,
   loading: boolean,
   failed = false,
+  campus = getSelectedRuCampus(),
 ): string {
-  const extUrl = buildRuUrl(toIsoDate(date));
+  const extUrl = buildRuUrl(toIsoDate(date), campus);
+  const campusLabel = getRuCampusLabel(campus);
+  const campusOptionsHtml = RU_CAMPUSES.map(
+    (c) =>
+      `<option value="${escHtml(c.slug)}" ${c.slug === campus ? 'selected' : ''}>${escHtml(c.shortLabel)}</option>`,
+  ).join('');
+
   const footerHtml = `
-    <div class="gap-row">
-      <div class="gap-left">
+    <div class="gap-row" style="flex-wrap:wrap;gap:0.5rem 0.75rem;">
+      <div class="gap-left" style="flex-wrap:wrap;gap:0.45rem;">
         ${ICONS.coffee}
-        <span>Restaurante Universitário · UFC Fortaleza</span>
+        <label for="ru-campus-select">Restaurante Universitário</label>
+        <select
+          id="ru-campus-select"
+          aria-label="Selecionar campus do Restaurante Universitário"
+          style="background:var(--bg-field);color:var(--text-primary);border:1px solid var(--border-field);border-radius:var(--radius-sm);padding:0.2rem 0.5rem;font-family:var(--font-sans);font-size:var(--fs-xs);font-weight:600;cursor:pointer;"
+        >${campusOptionsHtml}</select>
       </div>
       <a id="ru-ext-link" class="ru-footer-link" href="${escHtml(extUrl)}" target="_blank" rel="noopener noreferrer">
-        <span>Abrir cardápio oficial no portal da UFC</span>
+        <span>Abrir cardápio oficial (${escHtml(campusLabel)})</span>
         ${ICONS.arrowUpRight}
       </a>
     </div>
@@ -41,7 +56,7 @@ export function renderRuHubBody(
     return `
       <div class="timeline-list">
         <div class="gap-row" style="justify-content:center;padding:1.4rem;">
-          <span>Carregando cardápio do dia...</span>
+          <span>Carregando cardápio de ${escHtml(campusLabel)}…</span>
         </div>
         ${footerHtml}
       </div>
@@ -52,7 +67,7 @@ export function renderRuHubBody(
     return `
       <div class="timeline-list">
         <div class="gap-row" style="justify-content:center;padding:1.4rem;">
-          <span>Não foi possível consultar o cardápio do RU agora.</span>
+          <span>Não foi possível consultar o cardápio de ${escHtml(campusLabel)} agora.</span>
         </div>
         ${footerHtml}
       </div>
@@ -63,7 +78,7 @@ export function renderRuHubBody(
     return `
       <div class="timeline-list">
         <div class="gap-row" style="justify-content:center;padding:1.4rem;">
-          <span>Sem cardápio publicado para esta data (${escHtml(cardapio.date)}).</span>
+          <span>Sem cardápio publicado para ${escHtml(campusLabel)} nesta data (${escHtml(cardapio.date)}).</span>
         </div>
         ${footerHtml}
       </div>

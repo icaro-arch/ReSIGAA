@@ -7,6 +7,8 @@ import {
   getCourseAttendance,
   type inferCourseMeta,
 } from '@/src/core/course-meta';
+import { UFC_EXTERNAL_LINKS } from '@/src/core/freshman-guide';
+import { decodeScheduleCode } from '@/src/core/schedule-decoder';
 import { COURSE_PALETTE, escHtml, ICONS, UFC_BRASAO_SVG } from '@/src/ui/design-tokens';
 import type { PortalDiscenteModel, PortalMenuItem, Weekday } from '../parser';
 import { PORTAL_CSS } from './styles';
@@ -78,16 +80,16 @@ export function renderPortalShell(params: PortalShellParams): string {
             </div>
 
             <div class="topbar-right">
-              ${
-                quickSpecs.length
-                  ? `<div class="quick-links" aria-label="Atalhos de documentos">${quickSpecs
-                      .map(
-                        (q, idx) =>
-                          `<button type="button" class="quick-pill" data-quick-idx="${idx}">${escHtml(q.label)}</button>`,
-                      )
-                      .join('')}</div><span class="topbar-sep" aria-hidden="true"></span>`
-                  : ''
-              }
+              <div class="quick-links" aria-label="Atalhos de documentos e guia">
+                ${quickSpecs
+                  .map(
+                    (q, idx) =>
+                      `<button type="button" class="quick-pill" data-quick-idx="${idx}">${escHtml(q.label)}</button>`,
+                  )
+                  .join('')}
+                <button type="button" class="quick-pill" id="btn-guia-academico">Guia acadêmico</button>
+              </div>
+              <span class="topbar-sep" aria-hidden="true"></span>
               <button
                 type="button"
                 class="btn btn-icon topbar-theme-btn"
@@ -424,13 +426,16 @@ export function renderPortalShell(params: PortalShellParams): string {
                             data-att-card="${escHtml(t.codigoDisciplina)}"
                             data-att-max="${fallbackMaxFaltas}"
                           >
-                            <div class="attendance-meta">
+                            <div class="attendance-meta" title="Faltas em horas-aula (limite de 25% = ${att.maxFaltas}h)">
                               <div class="attendance-label-row">
                                 <span>Faltas</span>
                                 <strong data-att-text>${att.totalFaltas}/${att.maxFaltas}</strong>
                               </div>
                               <div class="attendance-bar-track">
                                 <div class="attendance-bar-fill" data-att-fill style="width:${attPct}%"></div>
+                              </div>
+                              <div style="font-size:var(--fs-xs);color:var(--text-muted);line-height:1.25;" data-att-hint>
+                                ${escHtml(att.statusHint)}
                               </div>
                             </div>
                             <div class="attendance-controls">
@@ -509,6 +514,98 @@ export function renderPortalShell(params: PortalShellParams): string {
           <button type="button" class="btn btn-sm" id="agenda-close">${ICONS.close}<span>Fechar</span></button>
         </div>
         <div class="modal-body" id="agenda-body"></div>
+      </div>
+    </div>
+
+    <!-- Modal Discreto: Guia acadêmico e Tradutor de horários -->
+    <div id="guia-modal" class="modal-backdrop" hidden>
+      <div class="modal-box" style="max-width:760px;" role="dialog" aria-modal="true" aria-label="Guia acadêmico">
+        <div class="modal-head">
+          <div>
+            <h2 style="margin:0;font-family:var(--font-display);font-size:1.1rem;font-weight:700;">Guia acadêmico UFC</h2>
+            <p style="margin:0.15rem 0 0;font-size:var(--fs-xs);color:var(--text-secondary);">
+              Regras essenciais de aprovação, frequência, IRA e tradutor de horários do SIGAA
+            </p>
+          </div>
+          <button type="button" class="btn btn-sm" id="guia-close">${ICONS.close}<span>Fechar</span></button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:1.15rem;">
+          <section style="background:var(--bg-surface-low);border:1px solid var(--border);border-radius:var(--radius-md);padding:0.95rem 1.05rem;">
+            <div style="display:flex;align-items:center;gap:0.45rem;font-weight:700;font-size:var(--fs-sm);color:var(--text-primary);margin-bottom:0.5rem;">
+              ${ICONS.clock}
+              <span>Tradutor de horários</span>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+              <input
+                type="text"
+                id="guia-sched-input"
+                class="event-input"
+                style="flex:1;min-width:210px;background:var(--bg-field);border-color:var(--border-field);"
+                value="35M12"
+                placeholder="Digite um código (ex.: 35M12, 24T34, 6N12)"
+                aria-label="Código de horário do SIGAA"
+              />
+              <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                ${['35M12', '24T34', '6N12', '246M34']
+                  .map(
+                    (code) =>
+                      `<button type="button" class="btn btn-sm mono" data-sched-example="${code}">${code}</button>`,
+                  )
+                  .join('')}
+              </div>
+            </div>
+            <div
+              id="guia-sched-output"
+              class="mono"
+              style="margin-top:0.65rem;padding:0.55rem 0.75rem;border-radius:var(--radius-sm);background:var(--bg-surface);border:1px solid var(--border);font-size:var(--fs-sm);color:var(--text-primary);"
+            >${escHtml(decodeScheduleCode('35M12')?.formatted ?? '')}</div>
+          </section>
+
+          <section style="display:flex;flex-direction:column;gap:0;">
+            <div style="padding:0.7rem 0;border-top:1px solid var(--border);">
+              <strong style="font-size:var(--fs-sm);color:var(--text-primary);">Aprovação e Avaliação Final (AF)</strong>
+              <p style="margin:0.22rem 0 0;font-size:var(--fs-sm);color:var(--text-secondary);line-height:1.45;">
+                Média parcial <span class="mono">≥ 7,0</span> garante aprovação direta. Com <span class="mono">4,0 ≤ Média &lt; 7,0</span>, você realiza a Avaliação Final (AF) e precisa de <span class="mono">AF ≥ 4,0</span> e <span class="mono">(Média + AF) / 2 ≥ 5,0</span>. Média abaixo de <span class="mono">4,0</span> reprova por nota.
+              </p>
+            </div>
+            <div style="padding:0.7rem 0;border-top:1px solid var(--border);">
+              <strong style="font-size:var(--fs-sm);color:var(--text-primary);">Limite de 25% de faltas</strong>
+              <p style="margin:0.22rem 0 0;font-size:var(--fs-sm);color:var(--text-secondary);line-height:1.45;">
+                O SIGAA registra faltas em <strong>horas-aula</strong>, não em dias. Uma disciplina de <span class="mono">64h</span> permite no máximo <span class="mono">16h</span> de falta (<span class="mono">8 aulas</span> de 2h). Exceder 25% resulta em reprovação por falta (RF).
+              </p>
+            </div>
+            <div style="padding:0.7rem 0;border-top:1px solid var(--border);">
+              <strong style="font-size:var(--fs-sm);color:var(--text-primary);">IRA (Individual e Geral)</strong>
+              <p style="margin:0.22rem 0 0;font-size:var(--fs-sm);color:var(--text-secondary);line-height:1.45;">
+                O <strong>IRA Individual</strong> resume seu desempenho acumulado ponderado pela carga horária (0 a 10). O <strong>IRA Geral</strong> compara seu rendimento dentro do curso, sendo usado em editais de bolsas, monitoria e prioridade de matrícula.
+              </p>
+            </div>
+          </section>
+
+          <section style="padding-top:0.6rem;border-top:1px solid var(--border);">
+            <div style="font-weight:700;font-size:var(--fs-sm);color:var(--text-primary);margin-bottom:0.55rem;">Links úteis da UFC</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.6rem;">
+              ${UFC_EXTERNAL_LINKS.map(
+                (lnk) => `
+                  <a
+                    href="${escHtml(lnk.url)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn"
+                    style="justify-content:space-between;text-align:left;padding:0.6rem 0.75rem;white-space:normal;"
+                    title="${escHtml(lnk.description)}"
+                  >
+                    <span style="display:flex;flex-direction:column;gap:0.12rem;">
+                      <span style="font-size:var(--fs-sm);font-weight:600;color:var(--text-primary);">${escHtml(lnk.label)}</span>
+                      <span style="font-size:var(--fs-xs);font-weight:400;color:var(--text-muted);">${escHtml(lnk.description)}</span>
+                    </span>
+                    ${ICONS.arrowUpRight}
+                  </a>
+                `,
+              ).join('')}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   `;

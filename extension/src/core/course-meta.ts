@@ -401,22 +401,77 @@ export interface CourseAttendanceRecord {
 export interface CourseAttendanceView {
   totalFaltas: number;
   maxFaltas: number;
+  remainingHours: number;
+  remainingClasses2h: number;
+  exceededHours: number;
+  limitReached: boolean;
+  statusHint: string;
   avaFaltas: number | null;
   manualOffset: number;
   ratio: number;
   level: 'ok' | 'warn' | 'danger';
 }
 
+function buildAttendanceHint(
+  maxFaltas: number,
+  totalFaltas: number,
+): Pick<
+  CourseAttendanceView,
+  'remainingHours' | 'remainingClasses2h' | 'exceededHours' | 'limitReached' | 'statusHint'
+> {
+  const remainingHours = Math.max(0, maxFaltas - totalFaltas);
+  const remainingClasses2h = Math.floor(remainingHours / 2);
+  const exceededHours = Math.max(0, totalFaltas - maxFaltas);
+  const limitReached = totalFaltas >= maxFaltas;
+
+  let statusHint: string;
+  if (exceededHours > 0) {
+    statusHint = `Limite de 25% atingido (+${exceededHours}h)`;
+  } else if (remainingHours === 0) {
+    statusHint = 'Limite de 25% atingido';
+  } else if (remainingClasses2h >= 1) {
+    statusHint = `Restam ${remainingClasses2h} ${remainingClasses2h === 1 ? 'aula' : 'aulas'} (2h)`;
+  } else {
+    statusHint = `Resta ${remainingHours}h até o limite`;
+  }
+
+  return {
+    remainingHours,
+    remainingClasses2h,
+    exceededHours,
+    limitReached,
+    statusHint,
+  };
+}
+
 function toAttendanceView(
   rec: CourseAttendanceRecord | undefined,
   fallbackMaxFaltas: number,
 ): CourseAttendanceView {
-  const safeFallback = fallbackMaxFaltas > 0 ? fallbackMaxFaltas : 16;
+  const safeFallback =
+    Number.isFinite(fallbackMaxFaltas) && fallbackMaxFaltas > 0
+      ? Math.min(200, Math.round(fallbackMaxFaltas))
+      : 16;
   const maxFaltas =
-    rec?.avaMaxFaltas && rec.avaMaxFaltas > 0 ? rec.avaMaxFaltas : safeFallback;
-  const avaFaltas = rec?.avaFaltas ?? null;
-  const manualOffset = rec?.manualOffset ?? 0;
-  const totalFaltas = Math.max(0, (avaFaltas ?? 0) + manualOffset);
+    rec?.avaMaxFaltas && Number.isFinite(rec.avaMaxFaltas) && rec.avaMaxFaltas > 0 && rec.avaMaxFaltas <= 200
+      ? Math.round(rec.avaMaxFaltas)
+      : safeFallback;
+
+  const maxPlausibleCourseHours = maxFaltas * 4;
+  const rawAva = rec?.avaFaltas ?? null;
+  const avaFaltas =
+    rawAva !== null && Number.isFinite(rawAva) && rawAva >= 0 && rawAva <= maxPlausibleCourseHours
+      ? Math.round(rawAva)
+      : null;
+
+  const rawOffset = rec?.manualOffset ?? 0;
+  const finiteOffset = Number.isFinite(rawOffset) ? Math.round(rawOffset) : 0;
+  const base = avaFaltas ?? 0;
+  const maxAllowedTotal = Math.max(base, maxFaltas + 4);
+  const unclampedTotal = Math.max(0, base + finiteOffset);
+  const totalFaltas = Math.min(maxAllowedTotal, unclampedTotal);
+  const manualOffset = totalFaltas - base;
+
   const ratio = maxFaltas > 0 ? Math.min(1, totalFaltas / maxFaltas) : 0;
   const pct = maxFaltas > 0 ? totalFaltas / maxFaltas : 0;
   const level: 'ok' | 'warn' | 'danger' =
@@ -424,6 +479,7 @@ function toAttendanceView(
   return {
     totalFaltas,
     maxFaltas,
+    ...buildAttendanceHint(maxFaltas, totalFaltas),
     avaFaltas,
     manualOffset,
     ratio,
@@ -450,16 +506,20 @@ export function syncCourseAttendanceFromAva(
   if (!code) return;
   const map = readJsonMap<CourseAttendanceRecord>(ATTENDANCE_KEY);
   const prev = map[code];
-  const nextAva = avaFaltas !== null && Number.isFinite(avaFaltas) ? Math.max(0, avaFaltas) : (prev?.avaFaltas ?? null);
   const nextMax =
-    avaMaxFaltas !== null && Number.isFinite(avaMaxFaltas) && avaMaxFaltas > 0
-      ? avaMaxFaltas
+    avaMaxFaltas !== null && Number.isFinite(avaMaxFaltas) && avaMaxFaltas > 0 && avaMaxFaltas <= 200
+      ? Math.round(avaMaxFaltas)
       : (prev?.avaMaxFaltas ?? null);
+  const maxPlausible = (nextMax ?? 40) * 4;
+  const nextAva =
+    avaFaltas !== null && Number.isFinite(avaFaltas) && avaFaltas >= 0 && avaFaltas <= maxPlausible
+      ? Math.round(avaFaltas)
+      : (prev?.avaFaltas ?? null);
 
   map[code] = {
     avaFaltas: nextAva,
     avaMaxFaltas: nextMax,
-    manualOffset: prev?.manualOffset ?? 0,
+    manualOffset: Number.isFinite(prev?.manualOffset) ? Math.round(prev!.manualOffset) : 0,
     updatedAt: Date.now(),
   };
   writeJsonMap(ATTENDANCE_KEY, map);
@@ -479,9 +539,18 @@ export function adjustCourseAttendance(
     manualOffset: 0,
     updatedAt: Date.now(),
   };
-  const base = prev.avaFaltas ?? 0;
+  const safeMax =
+    prev.avaMaxFaltas && Number.isFinite(prev.avaMaxFaltas) && prev.avaMaxFaltas > 0
+      ? Math.round(prev.avaMaxFaltas)
+      : Math.max(1, Math.round(fallbackMaxFaltas || 16));
+  const base =
+    prev.avaFaltas !== null && Number.isFinite(prev.avaFaltas) && prev.avaFaltas >= 0
+      ? Math.round(prev.avaFaltas)
+      : 0;
   const minOffset = -base;
-  const nextOffset = Math.max(minOffset, prev.manualOffset + delta);
+  const maxOffset = Math.max(0, safeMax + 4 - base);
+  const curOffset = Number.isFinite(prev.manualOffset) ? Math.round(prev.manualOffset) : 0;
+  const nextOffset = Math.min(maxOffset, Math.max(minOffset, curOffset + delta));
   const next: CourseAttendanceRecord = {
     ...prev,
     manualOffset: nextOffset,

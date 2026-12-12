@@ -120,6 +120,15 @@ export function computeWeightedGradeSummary(
   };
 }
 
+function formatChartLabel(raw: string): string {
+  const shortened = raw
+    .trim()
+    .replace(/\bAvalia[cç][aã]o\b/gi, 'Aval.')
+    .replace(/\bUnidade\b/gi, 'Unid.')
+    .replace(/\bReposi[cç][aã]o\b/gi, 'Repos.');
+  return shortened.length > 12 ? `${shortened.slice(0, 11)}…` : shortened;
+}
+
 export function renderBoletimSvgChart(
   slots: GradeCalcSlot[],
   summary: GradeCalcSummary,
@@ -129,18 +138,19 @@ export function renderBoletimSvgChart(
   const safeExtra = Number.isFinite(extraPoints) && extraPoints > 0 ? Math.min(10, extraPoints) : 0;
   const targetIdx = parseExtraIndex(extraTarget, slots.length);
 
-  const width = 420;
-  const height = 215;
-  const padL = 34;
-  const padR = 14;
+  const width = 460;
+  const height = 220;
+  const padL = 36;
+  const padR = 18;
   const padT = 22;
-  const padB = 34;
+  const padB = 38;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const yOf = (val: number) => padT + plotH - (Math.min(10, Math.max(0, val)) / 10) * plotH;
 
   const items: Array<{
     label: string;
+    fullLabel: string;
     baseValue: number | null;
     totalValue: number | null;
     color: string;
@@ -155,7 +165,8 @@ export function renderBoletimSvgChart(
             : baseVal
           : null;
       return {
-        label: s.label.length > 9 ? `${s.label.slice(0, 8)}…` : s.label,
+        label: formatChartLabel(s.label),
+        fullLabel: s.label,
         baseValue: baseVal,
         totalValue: totalVal,
         color: s.fromSigaa ? 'var(--secondary)' : 'var(--dept-ck)',
@@ -163,6 +174,7 @@ export function renderBoletimSvgChart(
     }),
     {
       label: 'Média',
+      fullLabel: 'Média ponderada',
       baseValue: summary.baseAverage,
       totalValue: summary.filledAverage,
       color:
@@ -220,9 +232,10 @@ export function renderBoletimSvgChart(
 
       return `
         <g>
+          <title>${escHtml(item.fullLabel)}</title>
           ${barGraphic}
           <text x="${cx.toFixed(1)}" y="${Math.max(12, y - 6).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="${item.isAvg ? '700' : '600'}" fill="${val !== null ? 'var(--text-primary)' : 'var(--text-muted)'}">${escHtml(valText)}</text>
-          <text x="${cx.toFixed(1)}" y="${labelY}" text-anchor="middle" font-size="10" font-weight="${item.isAvg ? '700' : '500'}" fill="${item.isAvg ? 'var(--text-primary)' : 'var(--text-secondary)'}">${escHtml(item.label)}</text>
+          <text x="${cx.toFixed(1)}" y="${labelY}" text-anchor="middle" font-size="9.5" font-weight="${item.isAvg ? '700' : '500'}" fill="${item.isAvg ? 'var(--text-primary)' : 'var(--text-secondary)'}">${escHtml(item.label)}</text>
         </g>
       `;
     })
@@ -251,6 +264,10 @@ function renderSummaryBox(summary: GradeCalcSummary, boletim: AvaBoletim): strin
       : '';
   const faltasMeta =
     boletim.faltas !== null ? `<span class="calc-meta-pill">Faltas registradas: ${boletim.faltas}</span>` : '';
+  const ufcRuleNote =
+    summary.afNeeded !== null
+      ? `Regra AF (UFC): com 4,0 ≤ Média < 7,0, exige AF ≥ 4,0 e (Média + AF) / 2 ≥ 5,0 (precisa de ${summary.afNeeded.toFixed(2)} na AF).`
+      : 'Regra UFC: Média ≥ 7,0 aprova direto · 4,0 ≤ Média < 7,0 vai para AF ((Média + AF) / 2 ≥ 5,0 e AF ≥ 4,0).';
 
   return `
     <div class="calc-summary is-${summary.statusTone}">
@@ -265,6 +282,9 @@ function renderSummaryBox(summary: GradeCalcSummary, boletim: AvaBoletim): strin
         </div>
       </div>
       <div class="calc-summary-msg">${escHtml(summary.statusLabel)}</div>
+      <div style="margin-top:0.45rem;padding-top:0.45rem;border-top:1px solid var(--border);font-size:var(--fs-xs);color:var(--text-secondary);line-height:1.4;">
+        ${escHtml(ufcRuleNote)}
+      </div>
     </div>
   `;
 }

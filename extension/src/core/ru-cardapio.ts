@@ -19,10 +19,71 @@ interface RuCacheEntry {
   data: RuDayCardapio;
 }
 
-const DEFAULT_CAMPUS = '1-restaurante-universitario-de-fortaleza';
+export interface RuCampusOption {
+  slug: string;
+  label: string;
+  shortLabel: string;
+}
+
+export const RU_CAMPUSES: readonly RuCampusOption[] = [
+  {
+    slug: '1-restaurante-universitario-de-fortaleza',
+    label: 'UFC Fortaleza',
+    shortLabel: 'Fortaleza',
+  },
+  {
+    slug: '9-restaurante-universitario-de-sobral',
+    label: 'UFC Sobral',
+    shortLabel: 'Sobral',
+  },
+  {
+    slug: '5-restaurante-universitario-de-quixada',
+    label: 'UFC Quixadá',
+    shortLabel: 'Quixadá',
+  },
+  {
+    slug: '3-restaurante-universitario-de-russas',
+    label: 'UFC Russas',
+    shortLabel: 'Russas',
+  },
+  {
+    slug: '6-restaurante-universitario-de-crateus',
+    label: 'UFC Crateús',
+    shortLabel: 'Crateús',
+  },
+] as const;
+
+const DEFAULT_CAMPUS = RU_CAMPUSES[0]!.slug;
+const RU_CAMPUS_KEY = 'sigaa_ru_campus_v1';
 const RU_CACHE_KEY = 'sigaa_nocturne_ru_cardapio_v1';
 const TTL_FILLED_MS = 6 * 60 * 60 * 1000;
 const TTL_EMPTY_MS = 15 * 60 * 1000;
+
+export function getSelectedRuCampus(): string {
+  try {
+    const raw = localStorage.getItem(RU_CAMPUS_KEY);
+    if (raw && RU_CAMPUSES.some((c) => c.slug === raw)) {
+      return raw;
+    }
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_CAMPUS;
+}
+
+export function setSelectedRuCampus(campusSlug: string): string {
+  const valid = RU_CAMPUSES.find((c) => c.slug === campusSlug)?.slug ?? DEFAULT_CAMPUS;
+  try {
+    localStorage.setItem(RU_CAMPUS_KEY, valid);
+  } catch {
+    /* ignore */
+  }
+  return valid;
+}
+
+export function getRuCampusLabel(campusSlug: string): string {
+  return RU_CAMPUSES.find((c) => c.slug === campusSlug)?.label ?? 'UFC Fortaleza';
+}
 
 /** Seleciona a refeição padrão conforme o horário atual (até 7h: café; 7h–14h: almoço; após 14h: jantar). */
 export function getDefaultRuMeal(now: Date = new Date()): RuMealKey {
@@ -33,8 +94,9 @@ export function getDefaultRuMeal(now: Date = new Date()): RuMealKey {
 }
 
 /** Monta a URL oficial do cardápio diário do RU UFC. */
-export function buildRuUrl(date: string, campus = DEFAULT_CAMPUS): string {
-  return `https://ufc2012.ufc.br/restaurante/cardapio/${campus}/${date}`;
+export function buildRuUrl(date: string, campus = getSelectedRuCampus()): string {
+  const safeCampus = RU_CAMPUSES.some((c) => c.slug === campus) ? campus : DEFAULT_CAMPUS;
+  return `https://ufc2012.ufc.br/restaurante/cardapio/${safeCampus}/${date}`;
 }
 
 function extractLinesFromCell(cell: Element): string[] {
@@ -122,7 +184,10 @@ function writeCacheEntry(cacheKey: string, data: RuDayCardapio): void {
 }
 
 /** Retorna o cardápio em cache local se ainda estiver dentro do TTL. */
-export function getCachedRuCardapio(date: string, campus = DEFAULT_CAMPUS): RuDayCardapio | null {
+export function getCachedRuCardapio(
+  date: string,
+  campus = getSelectedRuCampus(),
+): RuDayCardapio | null {
   const store = readCacheStore();
   const entry = store[`${campus}:${date}`];
   if (!entry) return null;
@@ -132,7 +197,10 @@ export function getCachedRuCardapio(date: string, campus = DEFAULT_CAMPUS): RuDa
 }
 
 /** Busca o cardápio do RU via background da extensão (evita CORS), com cache em localStorage. */
-export async function fetchRuCardapio(date: string, campus = DEFAULT_CAMPUS): Promise<RuDayCardapio> {
+export async function fetchRuCardapio(
+  date: string,
+  campus = getSelectedRuCampus(),
+): Promise<RuDayCardapio> {
   const cached = getCachedRuCardapio(date, campus);
   if (cached) return cached;
 
@@ -146,11 +214,31 @@ export async function fetchRuCardapio(date: string, campus = DEFAULT_CAMPUS): Pr
       campus,
     })) as { ok?: boolean; html?: string; error?: string } | undefined;
     if (!resp?.ok || typeof resp.html !== 'string') {
+      if (resp?.error === 'HTTP 404') {
+        const emptyData: RuDayCardapio = {
+          date,
+          url,
+          empty: true,
+          meals: { desjejum: [], almoco: [], jantar: [] },
+        };
+        writeCacheEntry(`${campus}:${date}`, emptyData);
+        return emptyData;
+      }
       throw new Error(resp?.error || 'Falha ao consultar o cardápio do RU');
     }
     html = resp.html;
   } else if (typeof globalThis.fetch === 'function') {
     const res = await globalThis.fetch(url, { credentials: 'omit' });
+    if (res.status === 404) {
+      const emptyData: RuDayCardapio = {
+        date,
+        url,
+        empty: true,
+        meals: { desjejum: [], almoco: [], jantar: [] },
+      };
+      writeCacheEntry(`${campus}:${date}`, emptyData);
+      return emptyData;
+    }
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }

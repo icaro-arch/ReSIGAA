@@ -1,14 +1,23 @@
 /**
  * Controlador da gaveta de categorias (#cat-drawer) e busca instantânea (#menu-search).
  */
+import { findFreshmanSuggestions, normalizeQueryText } from '@/src/core/freshman-guide';
 import { triggerPortalMenu } from '@/src/core/jsf-bridge';
+import { decodeScheduleCode } from '@/src/core/schedule-decoder';
 import { escHtml, ICONS } from '@/src/ui/design-tokens';
 import type { PortalDiscenteModel, PortalMenuItem } from '../parser';
+
+export interface MenuSearchCallbacks {
+  onOpenGuide?: () => void;
+  onOpenRu?: () => void;
+  minhaBibliotecaUrl?: string;
+}
 
 export function setupMenuDrawerAndSearch(
   shadow: ShadowRoot,
   doc: Document,
   model: PortalDiscenteModel,
+  callbacks: MenuSearchCallbacks = {},
 ): { focusSearch: () => void; closeOverlays: () => void } {
   const drawer = shadow.getElementById('cat-drawer')!;
   const searchInput = shadow.getElementById('menu-search') as HTMLInputElement;
@@ -119,30 +128,70 @@ export function setupMenuDrawerAndSearch(
   });
 
   searchInput.addEventListener('input', () => {
-    const q = searchInput.value.trim().toLowerCase();
+    const raw = searchInput.value.trim();
+    const q = raw.toLowerCase();
+    const qNorm = normalizeQueryText(raw);
     if (!q) {
       searchResults.hidden = true;
       return;
     }
-    const matches = model.allMenuItems
-      .filter(
-        (it) =>
-          it.label.toLowerCase().includes(q) ||
-          it.category.toLowerCase().includes(q) ||
-          (it.subcategory?.toLowerCase().includes(q) ?? false),
-      )
-      .slice(0, 12);
 
-    if (!matches.length) {
-      searchResults.innerHTML = `<div style="padding:0.6rem 0.8rem;color:var(--text-muted);font-size:0.8rem;">Nenhuma opção encontrada.</div>`;
-      searchResults.hidden = false;
-      return;
-    }
+    const decodedSched = decodeScheduleCode(raw);
+    const freshmanMatches = findFreshmanSuggestions(raw, model.allMenuItems);
+    const usedItems = new Set(
+      freshmanMatches.map((s) => s.menuItem).filter((it): it is PortalMenuItem => Boolean(it)),
+    );
 
-    searchResults.innerHTML = matches
+    const directMatches = model.allMenuItems
+      .filter((it) => {
+        if (usedItems.has(it)) return false;
+        const lbl = normalizeQueryText(it.label);
+        const cat = normalizeQueryText(it.category);
+        const sub = normalizeQueryText(it.subcategory ?? '');
+        return lbl.includes(qNorm) || cat.includes(qNorm) || sub.includes(qNorm);
+      })
+      .slice(0, Math.max(4, 12 - freshmanMatches.length));
+
+    const schedHtml = decodedSched
+      ? `
+        <div
+          class="search-result-item"
+          data-search-sched="true"
+          style="cursor:default;background:var(--bg-surface-low);border:1px solid var(--border);margin-bottom:0.28rem;align-items:flex-start;flex-direction:column;gap:0.2rem;"
+        >
+          <span style="display:inline-flex;align-items:center;gap:0.35rem;font-weight:600;color:var(--accent);">
+            ${ICONS.clock}
+            <span>Horário ${escHtml(decodedSched.code)}</span>
+          </span>
+          <span class="mono" style="font-size:var(--fs-xs);color:var(--text-primary);">${escHtml(decodedSched.formatted)}</span>
+        </div>
+      `
+      : '';
+
+    const freshmanHtml = freshmanMatches
+      .map((s) => {
+        if (s.menuItem) {
+          const globalIdx = model.allMenuItems.indexOf(s.menuItem);
+          return `
+            <button type="button" class="search-result-item" data-menu-idx="${globalIdx}" data-freshman-match="${escHtml(s.id)}">
+              <span>${escHtml(s.label)}</span>
+              <span class="search-result-path" style="font-family:var(--font-sans);max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(s.hint)}">${escHtml(s.hint)}</span>
+            </button>
+          `;
+        }
+        return `
+          <button type="button" class="search-result-item" data-freshman-action="${escHtml(s.actionType ?? 'guide')}" data-freshman-match="${escHtml(s.id)}">
+            <span>${escHtml(s.label)}</span>
+            <span class="search-result-path" style="font-family:var(--font-sans);max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(s.hint)}">${escHtml(s.hint)}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    const directHtml = directMatches
       .map((it) => {
         const globalIdx = model.allMenuItems.indexOf(it);
-        const path = [it.category, it.subcategory].filter(Boolean).join(' › ');
+        const path = [it.category, it.subcategory].filter(Boolean).join(' / ');
         return `
           <button type="button" class="search-result-item" data-menu-idx="${globalIdx}">
             <span>${escHtml(it.label)}</span>
@@ -151,8 +200,31 @@ export function setupMenuDrawerAndSearch(
         `;
       })
       .join('');
+
+    const combined = `${schedHtml}${freshmanHtml}${directHtml}`;
+    if (!combined) {
+      searchResults.innerHTML = `<div style="padding:0.6rem 0.8rem;color:var(--text-muted);font-size:0.8rem;">Nenhuma opção encontrada.</div>`;
+      searchResults.hidden = false;
+      return;
+    }
+
+    searchResults.innerHTML = combined;
     searchResults.hidden = false;
     bindMenuItemTriggers(searchResults);
+    searchResults.querySelectorAll<HTMLElement>('[data-freshman-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const act = btn.getAttribute('data-freshman-action');
+        searchResults.hidden = true;
+        if (act === 'ru') {
+          callbacks.onOpenRu?.();
+        } else if (act === 'biblioteca') {
+          const url = callbacks.minhaBibliotecaUrl || 'https://linkbio.co/mbsibiufc';
+          window.open(url, '_blank', 'noopener,noreferrer');
+        } else {
+          callbacks.onOpenGuide?.();
+        }
+      });
+    });
   });
 
   // Fechar drawer/busca ao clicar fora dentro do Shadow DOM

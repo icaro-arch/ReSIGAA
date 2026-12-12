@@ -13,7 +13,13 @@ import {
   toIsoDate,
 } from '@/src/core/course-meta';
 import { openTurmaVirtual, triggerClick, triggerPortalMenu } from '@/src/core/jsf-bridge';
-import { fetchRuCardapio, getCachedRuCardapio } from '@/src/core/ru-cardapio';
+import {
+  fetchRuCardapio,
+  getCachedRuCardapio,
+  getSelectedRuCampus,
+  setSelectedRuCampus,
+} from '@/src/core/ru-cardapio';
+import { decodeScheduleCode } from '@/src/core/schedule-decoder';
 import { COURSE_PALETTE, escHtml } from '@/src/ui/design-tokens';
 import {
   type PortalDiscenteModel,
@@ -184,8 +190,10 @@ export function mountPortalDiscenteUI(
         row.classList.add(`is-${view.level}`);
         const textEl = row.querySelector<HTMLElement>('[data-att-text]');
         const fillEl = row.querySelector<HTMLElement>('[data-att-fill]');
+        const hintEl = row.querySelector<HTMLElement>('[data-att-hint]');
         if (textEl) textEl.textContent = `${view.totalFaltas}/${view.maxFaltas}`;
         if (fillEl) fillEl.style.width = `${Math.round(view.ratio * 100)}%`;
+        if (hintEl) hintEl.textContent = view.statusHint;
       }
     });
   });
@@ -242,23 +250,48 @@ export function mountPortalDiscenteUI(
 
   function loadRuIntoHubBody(date: Date) {
     const iso = toIsoDate(date);
-    const cached = getCachedRuCardapio(iso);
+    const campus = getSelectedRuCampus();
+    const cached = getCachedRuCardapio(iso, campus);
     if (cached) {
-      hubBody.innerHTML = renderRuHubBody(date, now, cached, false);
+      hubBody.innerHTML = renderRuHubBody(date, now, cached, false, false, campus);
       return;
     }
     const reqId = ++ruRequestId;
-    hubBody.innerHTML = renderRuHubBody(date, now, null, true);
-    void fetchRuCardapio(iso)
+    hubBody.innerHTML = renderRuHubBody(date, now, null, true, false, campus);
+    void fetchRuCardapio(iso, campus)
       .then((data) => {
-        if (reqId !== ruRequestId || hubMode !== 'ru' || toIsoDate(selectedDate) !== iso) return;
-        hubBody.innerHTML = renderRuHubBody(date, now, data, false);
+        if (
+          reqId !== ruRequestId ||
+          hubMode !== 'ru' ||
+          toIsoDate(selectedDate) !== iso ||
+          getSelectedRuCampus() !== campus
+        ) {
+          return;
+        }
+        hubBody.innerHTML = renderRuHubBody(date, now, data, false, false, campus);
       })
       .catch(() => {
-        if (reqId !== ruRequestId || hubMode !== 'ru' || toIsoDate(selectedDate) !== iso) return;
-        hubBody.innerHTML = renderRuHubBody(date, now, null, false, true);
+        if (
+          reqId !== ruRequestId ||
+          hubMode !== 'ru' ||
+          toIsoDate(selectedDate) !== iso ||
+          getSelectedRuCampus() !== campus
+        ) {
+          return;
+        }
+        hubBody.innerHTML = renderRuHubBody(date, now, null, false, true, campus);
       });
   }
+
+  hubBody.addEventListener('change', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.id !== 'ru-campus-select') return;
+    const select = target as HTMLSelectElement;
+    setSelectedRuCampus(select.value);
+    if (hubMode === 'ru') {
+      loadRuIntoHubBody(selectedDate);
+    }
+  });
 
   function updateHubView() {
     selectedDate = getWeekDate(weekOffset, selectedDay);
@@ -436,8 +469,65 @@ export function mountPortalDiscenteUI(
   shadow.getElementById('btn-senha')?.addEventListener('click', () => triggerClick(model.actions.alterarSenha, 'Alterar Senha'));
   shadow.getElementById('btn-turmas-ant')?.addEventListener('click', () => triggerClick(model.actions.turmasAnteriores, 'Turmas Anteriores...'));
 
+  const guiaModal = shadow.getElementById('guia-modal');
+  const guiaBtn = shadow.getElementById('btn-guia-academico');
+  const guiaClose = shadow.getElementById('guia-close');
+  const guiaSchedInput = shadow.getElementById('guia-sched-input') as HTMLInputElement | null;
+  const guiaSchedOutput = shadow.getElementById('guia-sched-output');
+
+  function updateGuiaScheduleOutput(raw: string) {
+    if (!guiaSchedOutput) return;
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      guiaSchedOutput.textContent = 'Digite um código SIGAA (ex.: 35M12, 24T34, 6N12).';
+      return;
+    }
+    const decoded = decodeScheduleCode(trimmed);
+    guiaSchedOutput.textContent = decoded
+      ? decoded.formatted
+      : 'Código inválido. Use dias (2–7), turno (M/T/N) e horários (1–6), ex.: 35M12.';
+  }
+
+  function openGuideModal() {
+    if (!guiaModal) return;
+    guiaModal.hidden = false;
+    updateGuiaScheduleOutput(guiaSchedInput?.value ?? '35M12');
+    guiaSchedInput?.focus();
+  }
+
+  function closeGuideIfOpen(): boolean {
+    if (!guiaModal || guiaModal.hidden) return false;
+    guiaModal.hidden = true;
+    return true;
+  }
+
+  guiaBtn?.addEventListener('click', openGuideModal);
+  guiaClose?.addEventListener('click', () => {
+    if (guiaModal) guiaModal.hidden = true;
+  });
+  guiaModal?.addEventListener('click', (e) => {
+    if (e.target === guiaModal) guiaModal.hidden = true;
+  });
+  guiaSchedInput?.addEventListener('input', () => {
+    updateGuiaScheduleOutput(guiaSchedInput.value);
+  });
+  shadow.querySelectorAll<HTMLElement>('[data-sched-example]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.getAttribute('data-sched-example') ?? '';
+      if (guiaSchedInput) guiaSchedInput.value = code;
+      updateGuiaScheduleOutput(code);
+    });
+  });
+
   const { closeIfOpen: closeAgendaIfOpen } = setupAgendaModal(shadow, model, colorMap, bindTurmaTriggers);
-  const { focusSearch, closeOverlays } = setupMenuDrawerAndSearch(shadow, doc, model);
+  const { focusSearch, closeOverlays } = setupMenuDrawerAndSearch(shadow, doc, model, {
+    onOpenGuide: openGuideModal,
+    onOpenRu: () => {
+      hubMode = 'ru';
+      updateHubView();
+    },
+    minhaBibliotecaUrl: model.minhaBibliotecaUrl,
+  });
 
   // Atalhos rápidos e Notícias
   shadow.querySelectorAll<HTMLElement>('[data-quick-idx]').forEach((btn) => {
@@ -464,6 +554,7 @@ export function mountPortalDiscenteUI(
       return;
     }
     if (e.key !== 'Escape') return;
+    if (closeGuideIfOpen()) return;
     if (closeAgendaIfOpen()) return;
     closeOverlays();
   });

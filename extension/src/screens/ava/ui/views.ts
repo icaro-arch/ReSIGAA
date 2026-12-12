@@ -12,13 +12,13 @@ function materialBadge(kind: AvaMaterialItem['kind']): { label: string; cls: str
     case 'pdf':
       return { label: 'PDF', cls: 'kind-pdf', cta: 'Abrir PDF' };
     case 'task':
-      return { label: 'TAREFA', cls: 'kind-task', cta: 'Abrir Tarefa' };
+      return { label: 'Tarefa', cls: 'kind-task', cta: 'Abrir tarefa' };
     case 'forum':
-      return { label: 'FÓRUM', cls: 'kind-forum', cta: 'Abrir Fórum' };
+      return { label: 'Fórum', cls: 'kind-forum', cta: 'Abrir fórum' };
     case 'link':
-      return { label: 'LINK', cls: 'kind-link', cta: 'Acessar Link' };
+      return { label: 'Link', cls: 'kind-link', cta: 'Acessar link' };
     default:
-      return { label: 'ARQUIVO', cls: 'kind-file', cta: 'Baixar Arquivo' };
+      return { label: 'Arquivo', cls: 'kind-file', cta: 'Baixar arquivo' };
   }
 }
 
@@ -41,8 +41,8 @@ export function buildBoletimView(model: AvaModel): string {
           <p style="margin:0.2rem 0 0;font-size:var(--fs-sm);color:var(--text-secondary);">${escHtml(boletim.turmaTitle)}</p>
         </div>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" id="btn-back-ava">${ICONS.arrowLeft}<span>Voltar à Turma</span></button>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-print-boletim">${ICONS.print}<span>Imprimir</span></button>
+          <button type="button" class="btn btn-sm" id="btn-back-ava">${ICONS.arrowLeft}<span>Voltar à turma</span></button>
+          <button type="button" class="btn btn-sm" id="btn-print-boletim">${ICONS.print}<span>Imprimir</span></button>
         </div>
       </div>
       <div class="modern-table-wrap">
@@ -68,19 +68,19 @@ export function buildTopicsView(model: AvaModel, allMaterials: AvaMaterialItem[]
     <div class="ava-toolbar">
       <div class="ava-filter-wrap">
         <span class="search-icon">${ICONS.search}</span>
-        <input type="search" id="topico-filter" class="search-input" placeholder="Filtrar tópicos de aula, listas ou arquivos PDF..." />
+        <input type="search" id="topico-filter" class="search-input" placeholder="Filtrar tópicos ou materiais…" aria-label="Filtrar tópicos ou materiais" />
       </div>
       <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
         ${
           model.actions.imprimirTopicos
-            ? `<button type="button" class="btn btn-sm" id="btn-print-topicos">${ICONS.print}<span>Imprimir Tópicos</span></button>`
+            ? `<button type="button" class="btn btn-sm" id="btn-print-topicos">${ICONS.print}<span>Imprimir tópicos</span></button>`
             : ''
         }
         <button type="button" class="btn btn-sm" id="btn-sort-topicos" data-sort-order="asc" title="Alternar ordem dos tópicos">
           <span>Ordem: 1º ao último</span>
         </button>
         <div class="collapse-toggle">
-          <button type="button" class="collapse-btn active" id="btn-expand-all">Expandir Tudo</button>
+          <button type="button" class="collapse-btn active" id="btn-expand-all">Expandir tudo</button>
           <button type="button" class="collapse-btn" id="btn-collapse-all">Recolher</button>
         </div>
       </div>
@@ -89,16 +89,13 @@ export function buildTopicsView(model: AvaModel, allMaterials: AvaMaterialItem[]
     <div class="topico-list">
       ${model.topicos
         .map((t, idx) => {
-          const isAlt = idx % 2 === 1;
-          const accent = isAlt ? 'var(--secondary)' : 'var(--accent)';
-          const onAccent = isAlt ? 'var(--on-secondary)' : 'var(--on-accent)';
           const done = isTopicDone(model.codigoDisciplina, t.titulo);
           const numStr = String(idx + 1).padStart(2, '0');
           return `
-            <article class="topico-card ${done ? 'is-done' : ''}" data-topico-card="${idx}" data-topico-order="${idx}" style="--topic-accent:${accent};--topic-on-accent:${onAccent};">
+            <article class="topico-card ${done ? 'is-done' : ''}" data-topico-card="${idx}" data-topico-order="${idx}" style="--topic-accent:var(--bg-hover);--topic-on-accent:var(--text-primary);">
               <div class="topico-head" data-topico-toggle="${idx}">
                 <div class="topico-tab-group">
-                  <span class="topico-tab">AULA ${numStr}${t.periodo ? ` · ${escHtml(t.periodo)}` : ''}</span>
+                  <span class="topico-tab">Aula ${numStr}${t.periodo ? ` · ${escHtml(t.periodo)}` : ''}</span>
                   <span class="topico-period">${t.materiais.length} ${t.materiais.length === 1 ? 'material' : 'materiais'}</span>
                 </div>
                 <div class="topico-head-actions">
@@ -169,11 +166,11 @@ export function buildEmptyTopicsView(doc: Document): string {
       ${
         solarLink
           ? `<a class="btn btn-primary" href="${escHtml(solarLink.href)}" target="_blank" rel="noopener">
-              <span>Acessar Ambiente SOLAR (UFC)</span>
+              <span>Acessar ambiente SOLAR (UFC)</span>
               ${ICONS.arrowUpRight}
             </a>`
           : `<a class="btn btn-primary" href="https://solar.virtual.ufc.br/" target="_blank" rel="noopener">
-              <span>Acessar Ambiente SOLAR (UFC)</span>
+              <span>Acessar ambiente SOLAR (UFC)</span>
               ${ICONS.arrowUpRight}
             </a>`
       }
@@ -252,28 +249,43 @@ function buildFrequenciaView(conteudo: Element, model?: AvaModel): { html: strin
 
   if (maxFaltas !== null && maxFaltas > 0 && pctRaw !== null) {
     const restantes = Math.max(0, maxFaltas - totalFaltas);
+    const aulasRestantes = Math.floor(restantes / 2);
     const excedidas = Math.max(0, totalFaltas - maxFaltas);
     if (excedidas > 0) {
       tone = 'danger';
-      statusBadge = `Limite excedido (+${excedidas})`;
+      statusBadge = `Limite de 25% atingido (+${excedidas}h)`;
       remainingLabel = 'Faltas excedidas';
-      remainingValue = `+${excedidas}`;
-      remainingHint = 'Acima do permitido';
+      remainingValue = `+${excedidas}h`;
+      remainingHint = 'Limite de 25% atingido';
+    } else if (restantes === 0) {
+      tone = 'danger';
+      statusBadge = 'Limite de 25% atingido';
+      remainingValue = '0 aulas (0h)';
+      remainingHint = 'Limite de 25% atingido';
     } else if (pctRaw >= 0.9) {
       tone = 'danger';
       statusBadge = 'Zona crítica de faltas';
-      remainingValue = String(restantes);
-      remainingHint = restantes === 0 ? 'Nenhuma falta disponível' : `Resta(m) ${restantes} antes de reprovar`;
+      remainingValue = aulasRestantes >= 1 ? `${aulasRestantes} ${aulasRestantes === 1 ? 'aula' : 'aulas'} (2h)` : `${restantes}h`;
+      remainingHint =
+        aulasRestantes >= 1
+          ? `Restam ${aulasRestantes} ${aulasRestantes === 1 ? 'aula' : 'aulas'} (2h)`
+          : `Resta ${restantes}h até o limite de 25%`;
     } else if (pctRaw >= 0.75) {
       tone = 'warn';
       statusBadge = 'Atenção ao limite';
-      remainingValue = String(restantes);
-      remainingHint = `Restam ${restantes} faltas disponíveis`;
+      remainingValue = aulasRestantes >= 1 ? `${aulasRestantes} ${aulasRestantes === 1 ? 'aula' : 'aulas'} (2h)` : `${restantes}h`;
+      remainingHint =
+        aulasRestantes >= 1
+          ? `Restam ${aulasRestantes} ${aulasRestantes === 1 ? 'aula' : 'aulas'} (2h)`
+          : `Resta ${restantes}h até o limite de 25%`;
     } else {
       tone = 'ok';
       statusBadge = 'Frequência regular';
-      remainingValue = String(restantes);
-      remainingHint = `${restantes} falta(s) até o limite`;
+      remainingValue = aulasRestantes >= 1 ? `${aulasRestantes} ${aulasRestantes === 1 ? 'aula' : 'aulas'} (2h)` : `${restantes}h`;
+      remainingHint =
+        aulasRestantes >= 1
+          ? `Restam ${aulasRestantes} ${aulasRestantes === 1 ? 'aula' : 'aulas'} (2h)`
+          : `Resta ${restantes}h até o limite de 25%`;
     }
   }
 
@@ -315,7 +327,7 @@ function buildFrequenciaView(conteudo: Element, model?: AvaModel): { html: strin
           </div>
           <div class="freq-head-actions">
             <span class="freq-status-pill is-${tone}">${escHtml(statusBadge)}</span>
-            <button type="button" class="btn btn-sm" id="btn-back-ava">${ICONS.arrowLeft}<span>Voltar à Turma</span></button>
+            <button type="button" class="btn btn-sm" id="btn-back-ava">${ICONS.arrowLeft}<span>Voltar à turma</span></button>
           </div>
         </div>
 
@@ -434,7 +446,7 @@ export function buildSubpageView(doc: Document, model?: AvaModel): { html: strin
         <section class="card">
           <div class="card-header">
             <div>
-              <div class="eyebrow">VISUALIZAÇÃO DE NOTÍCIA${noticiaData ? ` · ${escHtml(noticiaData)}` : ''}</div>
+              <div class="eyebrow">Visualização de notícia${noticiaData ? ` · ${escHtml(noticiaData)}` : ''}</div>
               <h2 class="card-title" style="margin-top:0.2rem;">${escHtml(noticiaTitulo)}</h2>
             </div>
             ${
@@ -454,7 +466,7 @@ export function buildSubpageView(doc: Document, model?: AvaModel): { html: strin
 
   const hasEditableInputs = Boolean(
     conteudo.querySelector(
-      'textarea, input[type="text"], input[type="file"], select, input[type="radio"], input[type="checkbox"]',
+      'textarea, input[type="text"], input[type="file"], select, input[type="radio"], input[type="checkbox"], input:not([type])',
     ),
   );
 
@@ -510,7 +522,7 @@ export function buildSubpageView(doc: Document, model?: AvaModel): { html: strin
           ${
             hasEditableInputs
               ? `<button type="button" class="btn btn-primary btn-sm" id="btn-open-original-form">
-                  Preencher Formulário Nesta Tela
+                  Usar formulário nesta página
                 </button>`
               : ''
           }

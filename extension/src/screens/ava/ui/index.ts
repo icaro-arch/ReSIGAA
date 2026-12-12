@@ -10,6 +10,7 @@ import {
   toggleTopicDone,
 } from '@/src/core/course-meta';
 import { switchAvaTurma, triggerClick } from '@/src/core/jsf-bridge';
+import { enhanceLevel1ScheduleCodes } from '@/src/core/schedule-decoder';
 import { normalizeSpace } from '@/src/recon/util';
 import { escHtml, ICONS } from '@/src/ui/design-tokens';
 import { type AvaMaterialItem, type AvaModel, parseAva } from '../parser';
@@ -27,7 +28,7 @@ export function mountAvaUI(
   shadow: ShadowRoot,
   theme: 'dark' | 'light',
   onToggleTheme: () => void,
-  onShowOriginal: () => void,
+  _onShowOriginal: () => void,
 ) {
   const model: AvaModel = parseAva(doc);
   shadow.host.setAttribute('data-theme', theme);
@@ -77,7 +78,7 @@ export function mountAvaUI(
     <div class="app-shell">
       <header class="ava-topbar">
         <div class="ava-topbar-left">
-          <button type="button" class="btn btn-sm" id="btn-portal">${ICONS.arrowLeft}<span>Voltar ao Portal</span></button>
+          <button type="button" class="btn btn-sm" id="btn-portal">${ICONS.arrowLeft}<span>Voltar ao portal</span></button>
           <span class="v-sep"></span>
           <span class="course-pill" style="background:${meta.bgBadge};color:${meta.textBadge};">
             <span>${escHtml(model.codigoDisciplina)} · ${escHtml(meta.area)}</span>
@@ -92,7 +93,7 @@ export function mountAvaUI(
           ${
             model.turmasDisponiveis.length > 1
               ? `<select id="turma-select" class="turma-switcher" title="Trocar rapidamente de Turma Virtual">
-                  <option value="">Trocar Turma (${model.turmasDisponiveis.length})...</option>
+                  <option value="">Trocar turma (${model.turmasDisponiveis.length})…</option>
                   ${model.turmasDisponiveis
                     .map(
                       (t) =>
@@ -167,7 +168,7 @@ export function mountAvaUI(
                     model.noticias.length
                       ? `<section class="side-box">
                           <div class="side-box-head">
-                            <span style="display:inline-flex;align-items:center;gap:0.35rem;">${ICONS.megaphone}<span>Quadro de Avisos</span></span>
+                            <span style="display:inline-flex;align-items:center;gap:0.35rem;">${ICONS.megaphone}<span>Quadro de avisos</span></span>
                             <span style="color:var(--accent);">${model.noticias.length} ativos</span>
                           </div>
                           ${model.noticias
@@ -211,7 +212,7 @@ export function mountAvaUI(
                           <div>
                             <div class="eyebrow">Revisão pessoal</div>
                             <div class="mono" style="font-size:0.76rem;font-weight:700;margin-top:0.15rem;" id="ava-progress-label">
-                              ${doneCount} de ${model.topicos.length} Tópicos
+                              ${doneCount} de ${model.topicos.length} tópicos
                             </div>
                           </div>
                           <div class="progress-pct" id="ava-progress-pct">${pctDone}%</div>
@@ -245,7 +246,14 @@ export function mountAvaUI(
   shadow.getElementById('btn-print-topicos')?.addEventListener('click', () =>
     triggerClick(model.actions.imprimirTopicos, 'Imprimindo...'),
   );
-  shadow.getElementById('btn-open-original-form')?.addEventListener('click', onShowOriginal);
+  shadow.getElementById('btn-open-original-form')?.addEventListener('click', () => {
+    doc.documentElement.classList.remove('sigaa-level3-active', 'sigaa-preload');
+    doc.documentElement.classList.add('sigaa-level1-active');
+    const rootHost = doc.getElementById('sigaa-modern-root');
+    if (rootHost) rootHost.hidden = true;
+    if (shadow.host instanceof HTMLElement) shadow.host.hidden = true;
+    enhanceLevel1ScheduleCodes(doc);
+  });
 
   // Expandir / Recolher todos os tópicos + toggle individual + ordenação
   const btnExpandAll = shadow.getElementById('btn-expand-all');
@@ -335,7 +343,7 @@ export function mountAvaUI(
       const doneNow = model.topicos.filter((tp) => isTopicDone(model.codigoDisciplina, tp.titulo)).length;
       const lbl = shadow.getElementById('ava-progress-label');
       const pct = shadow.getElementById('ava-progress-pct');
-      if (lbl) lbl.textContent = `${doneNow} de ${total} Tópicos`;
+      if (lbl) lbl.textContent = `${doneNow} de ${total} tópicos`;
       if (pct) pct.textContent = `${total ? Math.round((doneNow / total) * 100) : 0}%`;
     });
   });
