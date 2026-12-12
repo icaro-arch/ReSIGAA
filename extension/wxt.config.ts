@@ -3,7 +3,7 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'SIGAA Modernizado',
-    description: 'Modernização progressiva do SIGAA (Fase 0: modo Recon).',
+    description: 'Modernização visual e ferramentas de produtividade para o SIGAA (UFC) — ReSIGAA.',
     // Permissão de storage local e consulta somente-leitura ao cardápio público do RU UFC.
     permissions: ['storage'],
     host_permissions: ['https://ufc2012.ufc.br/*'],
