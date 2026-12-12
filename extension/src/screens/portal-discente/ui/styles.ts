@@ -5,6 +5,7 @@ export const PORTAL_CSS = /* css */ `
 
   .app-shell {
     padding-bottom: max(64px, 5rem);
+    overflow-x: clip;
   }
 
   /* Grounded Two-Tier Institutional Header */
@@ -24,6 +25,7 @@ export const PORTAL_CSS = /* css */ `
     max-width: 1380px;
     margin: 0 auto;
     padding: 0 1.5rem;
+    min-width: 0;
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -42,18 +44,20 @@ export const PORTAL_CSS = /* css */ `
     gap: 1.5rem;
     min-height: 60px;
     padding: 0.45rem 0;
+    min-width: 0;
   }
 
   .topbar-main .search-box {
     flex: 0 1 390px;
     width: 100%;
     max-width: 390px;
-    min-width: 210px;
+    min-width: 0;
     margin: 0;
   }
 
   .topbar-main .search-input {
     height: 38px;
+    min-width: 0;
     padding: 0.45rem 3.1rem 0.45rem 2.45rem;
     border-radius: var(--radius-sm);
     background: var(--bg-surface-low);
@@ -92,7 +96,7 @@ export const PORTAL_CSS = /* css */ `
 
   .brand {
     flex: 1 1 0;
-    min-width: max-content;
+    min-width: 0;
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -239,7 +243,7 @@ export const PORTAL_CSS = /* css */ `
 
   .topbar-right {
     flex: 1 1 0;
-    min-width: max-content;
+    min-width: 0;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -251,6 +255,7 @@ export const PORTAL_CSS = /* css */ `
     display: inline-flex;
     align-items: center;
     gap: 0.2rem;
+    min-width: 0;
   }
 
   .quick-pill {
@@ -300,18 +305,18 @@ export const PORTAL_CSS = /* css */ `
     padding: 0.38rem 0.92rem;
     gap: 0.42rem;
     background: var(--bg-surface-low);
-    border: 1px solid var(--border-strong);
-    color: var(--accent);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
     font-family: var(--font-sans);
     font-size: 0.81rem;
     font-weight: 500;
-    transition: background-color 0.16s ease, border-color 0.16s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
   }
 
   .topbar-logout-btn:hover {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-    color: var(--accent);
+    background: var(--bg-hover);
+    border-color: var(--border-field);
+    color: var(--text-primary);
   }
 
   .drawer-wrap {
@@ -577,7 +582,7 @@ export const PORTAL_CSS = /* css */ `
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(296px, 328px);
     gap: 1.15rem;
-    align-items: start;
+    align-items: stretch;
   }
 
   .hub-card {
@@ -588,6 +593,8 @@ export const PORTAL_CSS = /* css */ `
     border-radius: var(--radius-lg);
     padding: 1.35rem;
     box-shadow: none;
+    display: flex;
+    flex-direction: column;
   }
 
   .hub-header {
@@ -836,7 +843,8 @@ export const PORTAL_CSS = /* css */ `
   }
 
   .add-event-bar {
-    margin-top: 0.85rem;
+    margin-top: auto;
+    padding-top: 0.85rem;
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
@@ -1170,7 +1178,7 @@ export const PORTAL_CSS = /* css */ `
     box-shadow: none;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 0.85rem;
   }
 
   .passport-head {
@@ -1253,6 +1261,9 @@ export const PORTAL_CSS = /* css */ `
     font-weight: 700;
     color: var(--text-primary);
     line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .profile-course {
@@ -1260,6 +1271,9 @@ export const PORTAL_CSS = /* css */ `
     font-size: 0.76rem;
     font-weight: 600;
     color: var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .profile-unit {
@@ -1267,6 +1281,9 @@ export const PORTAL_CSS = /* css */ `
     font-family: var(--font-sans);
     font-size: var(--fs-xs);
     color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .kv-grid {
@@ -1302,7 +1319,7 @@ export const PORTAL_CSS = /* css */ `
   }
 
   .kv-value.is-accent {
-    color: var(--accent);
+    color: var(--text-primary);
   }
 
   .kv-sub {
@@ -1312,6 +1329,7 @@ export const PORTAL_CSS = /* css */ `
   }
 
   .passport-actions {
+    margin-top: auto;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.45rem;
@@ -2005,24 +2023,49 @@ export const PORTAL_CSS = /* css */ `
     }
   }
 
-  @media (max-width: 980px) {
+  @media (max-width: 960px) {
+    .topbar {
+      padding: 0 1rem;
+    }
+    .container {
+      padding: 1rem 1rem 64px;
+    }
     .topbar-main {
       flex-wrap: wrap;
-      gap: 0.65rem 1rem;
+      gap: 0.55rem 0.75rem;
       padding: 0.55rem 0;
     }
-    .brand,
-    .topbar-right {
-      flex: 0 0 auto;
+    .brand {
+      flex: 0 1 auto;
+      min-width: 0;
     }
     .topbar-right {
+      flex: 1 1 auto;
+      min-width: 0;
       margin-left: auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.35rem;
+    }
+    .quick-links {
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
     .topbar-main .search-box {
       order: 3;
       flex: 1 1 100%;
       max-width: 100%;
       min-width: 0;
+    }
+    .nav-strip {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      overflow-x: visible;
+      gap: 0.25rem 0.35rem;
+    }
+    .segmented-switch {
+      max-width: 100%;
+      flex-wrap: wrap;
     }
   }
 

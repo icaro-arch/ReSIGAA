@@ -34,6 +34,14 @@ import { findMenuByKeywords, renderDailyTimeline } from './timeline';
 import { JS_DAY_TO_WEEKDAY, renderTimetable, WEEKDAY_INDEX } from './timetable';
 
 const ALL_WEEKDAYS: readonly Weekday[] = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
+const WEEKDAY_STRIP_LABELS: Record<Weekday, string> = {
+  SEG: 'Seg',
+  TER: 'Ter',
+  QUA: 'Qua',
+  QUI: 'Qui',
+  SEX: 'Sex',
+  SAB: 'Sáb',
+};
 
 export function mountPortalDiscenteUI(
   doc: Document,
@@ -81,7 +89,7 @@ export function mountPortalDiscenteUI(
       const isActive = key === selectedDay;
       return `
         <button type="button" class="day-pill ${isActive ? 'active' : ''} ${hasClass ? 'has-class' : ''}" data-day-btn="${key}" title="${escHtml(formatPtDate(dateObj))}">
-          <span class="day-abbr">${key}</span>
+          <span class="day-abbr">${WEEKDAY_STRIP_LABELS[key]}</span>
           <span class="day-num">${dateObj.getDate()}</span>
           <span class="day-dot"></span>
         </button>
@@ -289,6 +297,13 @@ export function mountPortalDiscenteUI(
     const select = target as HTMLSelectElement;
     setSelectedRuCampus(select.value);
     if (hubMode === 'ru') {
+      loadRuIntoHubBody(selectedDate);
+    }
+  });
+
+  hubBody.addEventListener('click', (e) => {
+    const retryBtn = (e.target as HTMLElement | null)?.closest<HTMLElement>('#ru-retry-btn');
+    if (retryBtn && hubMode === 'ru') {
       loadRuIntoHubBody(selectedDate);
     }
   });

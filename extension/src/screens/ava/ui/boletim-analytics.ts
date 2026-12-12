@@ -282,9 +282,10 @@ function renderSummaryBox(summary: GradeCalcSummary, boletim: AvaBoletim): strin
         </div>
       </div>
       <div class="calc-summary-msg">${escHtml(summary.statusLabel)}</div>
-      <div style="margin-top:0.45rem;padding-top:0.45rem;border-top:1px solid var(--border);font-size:var(--fs-xs);color:var(--text-secondary);line-height:1.4;">
-        ${escHtml(ufcRuleNote)}
-      </div>
+      <details class="af-rule-hint">
+        <summary>Regra da Avaliação Final (UFC)</summary>
+        <p>${escHtml(ufcRuleNote)}</p>
+      </details>
     </div>
   `;
 }

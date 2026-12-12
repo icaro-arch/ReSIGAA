@@ -85,6 +85,10 @@ export function getRuCampusLabel(campusSlug: string): string {
   return RU_CAMPUSES.find((c) => c.slug === campusSlug)?.label ?? 'UFC Fortaleza';
 }
 
+export function getRuCampusShortLabel(campusSlug: string): string {
+  return RU_CAMPUSES.find((c) => c.slug === campusSlug)?.shortLabel ?? 'Fortaleza';
+}
+
 /** Seleciona a refeição padrão conforme o horário atual (até 7h: café; 7h–14h: almoço; após 14h: jantar). */
 export function getDefaultRuMeal(now: Date = new Date()): RuMealKey {
   const h = now.getHours();

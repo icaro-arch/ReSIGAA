@@ -1,3 +1,4 @@
+export { toTitleCase as formatCourseDisplayName } from '@/src/ui/design-tokens';
 import type {
   CurriculumCourse,
   EffectiveCourseStatus,
@@ -6,65 +7,6 @@ import type {
   PrereqExpr,
   RemovalCascadeError,
 } from './types';
-
-const LOWERCASE_WORDS = new Set([
-  'a', 'ao', 'aos', 'as', 'com', 'da', 'das', 'de', 'do', 'dos', 'e', 'em',
-  'na', 'nas', 'no', 'nos', 'o', 'os', 'ou', 'para', 'pela', 'pelas', 'pelo',
-  'pelos', 'por', 'sem', 'sob', 'sobre', 'à', 'às',
-]);
-
-const ROMAN_OR_ACRONYM = new Set([
-  'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
-  'IA', 'TI', 'TCC', 'SO', 'BD', 'POO', 'IHC', 'SGBD', 'FPGA', 'VLSI',
-  'CAD', 'CAM', 'DSP', 'EAD', 'UFC', 'LIBRAS',
-]);
-
-/**
- * Converte nomes em CAIXA ALTA do SIGAA para leitura natural em português.
- */
-export function formatCourseDisplayName(rawName: string): string {
-  const clean = rawName.replace(/\s+/g, ' ').trim();
-  if (!clean) return '';
-  // Se já tem letras minúsculas misturadas (não todo maiúsculo), apenas normaliza espaços
-  if (clean !== clean.toUpperCase() && /[a-záéíóúâêôãõç]/.test(clean)) {
-    return clean;
-  }
-
-  const tokens = clean.split(' ');
-  return tokens
-    .map((word, index) => {
-      if (!word) return word;
-      const upper = word.toUpperCase();
-      // Preserva numerais romanos / siglas conhecidas mesmo após hífen ou parêntese
-      const stripped = upper.replace(/^[([{"']+|[)\]}"'.,:;!?]+$/g, '');
-      if (ROMAN_OR_ACRONYM.has(stripped)) {
-        return upper;
-      }
-      // Lida com palavras hifenizadas (ex.: SÓCIO-ECONÔMICA)
-      if (word.includes('-')) {
-        return word
-          .split('-')
-          .map((part, pIdx) => titleToken(part, index === 0 && pIdx === 0))
-          .join('-');
-      }
-      return titleToken(word, index === 0);
-    })
-    .join(' ');
-}
-
-function titleToken(token: string, isFirst: boolean): string {
-  const match = token.match(/^([^A-Za-zÀ-ÿ0-9]*)(.*?)([^A-Za-zÀ-ÿ0-9]*)$/);
-  if (!match) return token;
-  const [, prefix, core, suffix] = match;
-  if (!core) return token;
-  const upper = core.toUpperCase();
-  if (ROMAN_OR_ACRONYM.has(upper)) return `${prefix}${upper}${suffix}`;
-  const lower = core.toLocaleLowerCase('pt-BR');
-  if (!isFirst && LOWERCASE_WORDS.has(lower)) {
-    return `${prefix}${lower}${suffix}`;
-  }
-  return `${prefix}${lower.charAt(0).toLocaleUpperCase('pt-BR')}${lower.slice(1)}${suffix}`;
-}
 
 type Token =
   | { type: 'lparen' }

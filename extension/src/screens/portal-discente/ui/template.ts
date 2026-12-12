@@ -9,7 +9,7 @@ import {
 } from '@/src/core/course-meta';
 import { UFC_EXTERNAL_LINKS } from '@/src/core/freshman-guide';
 import { decodeScheduleCode } from '@/src/core/schedule-decoder';
-import { COURSE_PALETTE, escHtml, ICONS, UFC_BRASAO_SVG } from '@/src/ui/design-tokens';
+import { COURSE_PALETTE, escHtml, ICONS, toTitleCase, UFC_BRASAO_SVG } from '@/src/ui/design-tokens';
 import type { PortalDiscenteModel, PortalMenuItem, Weekday } from '../parser';
 import { PORTAL_CSS } from './styles';
 import { initials, renderDailyTimeline } from './timeline';
@@ -222,8 +222,8 @@ export function renderPortalShell(params: PortalShellParams): string {
           <!-- PRIVACY-FIRST STUDENT PASSPORT (Sem IRA e sem barra de integralização) -->
           <aside class="passport-card">
             <div class="passport-head">
-              <span class="eyebrow">Registro discente · ${escHtml(model.student.status || 'Ativo')}</span>
-              <span class="passport-status">${escHtml(model.student.nivel || 'Graduação')}</span>
+              <span class="eyebrow">Registro discente · ${escHtml(toTitleCase(model.student.status || 'Ativo'))}</span>
+              <span class="passport-status">${escHtml(toTitleCase(model.student.nivel || 'Graduação'))}</span>
             </div>
 
             <div class="profile-head">
@@ -237,10 +237,10 @@ export function renderPortalShell(params: PortalShellParams): string {
                 </div>
                 <span class="avatar-badge" title="Vínculo ativo">${ICONS.check}</span>
               </div>
-              <div style="min-width:0;">
-                <h2 class="profile-name">${escHtml(model.student.nome)}</h2>
-                <p class="profile-course">${escHtml(model.student.curso)}</p>
-                <p class="profile-unit">${escHtml(model.student.unidade || 'Universidade Federal do Ceará')}</p>
+              <div style="min-width:0;flex:1;">
+                <h2 class="profile-name" title="${escHtml(toTitleCase(model.student.nome))}">${escHtml(toTitleCase(model.student.nome))}</h2>
+                <p class="profile-course" title="${escHtml(toTitleCase(model.student.curso))}">${escHtml(toTitleCase(model.student.curso))}</p>
+                <p class="profile-unit" title="${escHtml(toTitleCase(model.student.unidade || 'Universidade Federal do Ceará'))}">${escHtml(toTitleCase(model.student.unidade || 'Universidade Federal do Ceará'))}</p>
               </div>
             </div>
 
@@ -256,7 +256,7 @@ export function renderPortalShell(params: PortalShellParams): string {
               </div>
               <div class="kv-box">
                 <span class="kv-label">Carga Semestre</span>
-                <span class="kv-value is-accent">${totalWeeklyHours}h / sem</span>
+                <span class="kv-value">${totalWeeklyHours}h / sem</span>
                 <span class="kv-sub">${model.turmas.length} turmas ativas</span>
               </div>
               <div class="kv-box">
@@ -404,7 +404,7 @@ export function renderPortalShell(params: PortalShellParams): string {
                               </div>
                             </div>
 
-                            <h3 class="turma-name">${escHtml(t.nomeDisciplina)}</h3>
+                            <h3 class="turma-name">${escHtml(toTitleCase(t.nomeDisciplina))}</h3>
                             <div class="turma-sub">Turma ${escHtml(t.codigoTurma)} · ${escHtml(meta.dept)}</div>
 
                             <div class="turma-inset">

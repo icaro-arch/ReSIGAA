@@ -988,6 +988,45 @@ export const AVA_CSS = /* css */ `
     color: var(--text-primary);
   }
 
+  .af-rule-hint {
+    margin-top: 0.5rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border);
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+  }
+
+  .af-rule-hint summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text-secondary);
+    user-select: none;
+  }
+
+  .af-rule-hint summary:hover {
+    color: var(--text-primary);
+  }
+
+  .af-rule-hint p {
+    margin: 0.35rem 0 0;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  .ava-subpage-card .card-header {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.9rem;
+  }
+
+  .ava-empty-msg {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    white-space: pre-line;
+  }
+
   /* Mapa de Frequências */
   .freq-shell {
     display: flex;
@@ -1088,7 +1127,14 @@ export const AVA_CSS = /* css */ `
 
   .freq-official-items strong {
     color: var(--text-primary);
-    font-weight: 700;
+    font-weight: 600;
+  }
+
+  .freq-val-inline {
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   .freq-meter-pct {

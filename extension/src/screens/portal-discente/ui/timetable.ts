@@ -2,7 +2,7 @@
  * Renderização da grade horária semanal, calendário mensal e utilitários de data/vigência.
  */
 import { getCustomEvents, timeToMinutes } from '@/src/core/course-meta';
-import { COURSE_PALETTE, escHtml } from '@/src/ui/design-tokens';
+import { COURSE_PALETTE, escHtml, toTitleCase } from '@/src/ui/design-tokens';
 import type { TurmaItem, Weekday } from '../parser';
 
 export const JS_DAY_TO_WEEKDAY: Record<number, Weekday | undefined> = {
@@ -84,7 +84,7 @@ export function renderTimetable(turmas: TurmaItem[], colorMap: Map<string, strin
               const color = colorMap.get(t.idTurma) ?? COURSE_PALETTE[0];
               return `<button type="button" class="tt-slot" style="--turma-color:${color}" data-open-turma="${escHtml(t.idTurma)}">
                 <strong>${escHtml(t.codigoDisciplina)}</strong>
-                <span>${escHtml(t.nomeDisciplina)}</span>
+                <span>${escHtml(toTitleCase(t.nomeDisciplina))}</span>
               </button>`;
             })
             .join('');
@@ -176,13 +176,23 @@ export function renderMonthCalendar(
   return `<div class="cal-month-grid">${headers}${cells.join('')}</div>`;
 }
 
+const WEEKDAY_SHORT: Record<Weekday, string> = {
+  SEG: 'Seg',
+  TER: 'Ter',
+  QUA: 'Qua',
+  QUI: 'Qui',
+  SEX: 'Sex',
+  SAB: 'Sáb',
+};
+
 export function summarizeSchedule(t: TurmaItem): string {
   if (!t.slots.length) return t.horarioRaw || 'Horário não informado';
   const groups = new Map<string, string[]>();
   for (const s of t.slots) {
     const key = `${s.inicio} – ${s.fim}`;
     const list = groups.get(key) ?? [];
-    if (!list.includes(s.dia)) list.push(s.dia);
+    const label = WEEKDAY_SHORT[s.dia] ?? s.dia;
+    if (!list.includes(label)) list.push(label);
     groups.set(key, list);
   }
   return Array.from(groups.entries())

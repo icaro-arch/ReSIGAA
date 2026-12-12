@@ -5,7 +5,7 @@ import { toIsoDate } from '@/src/core/course-meta';
 import {
   buildRuUrl,
   getDefaultRuMeal,
-  getRuCampusLabel,
+  getRuCampusShortLabel,
   getSelectedRuCampus,
   RU_CAMPUSES,
   type RuDayCardapio,
@@ -28,7 +28,7 @@ export function renderRuHubBody(
   campus = getSelectedRuCampus(),
 ): string {
   const extUrl = buildRuUrl(toIsoDate(date), campus);
-  const campusLabel = getRuCampusLabel(campus);
+  const shortLabel = getRuCampusShortLabel(campus);
   const campusOptionsHtml = RU_CAMPUSES.map(
     (c) =>
       `<option value="${escHtml(c.slug)}" ${c.slug === campus ? 'selected' : ''}>${escHtml(c.shortLabel)}</option>`,
@@ -46,8 +46,8 @@ export function renderRuHubBody(
         >${campusOptionsHtml}</select>
       </div>
       <a id="ru-ext-link" class="ru-footer-link" href="${escHtml(extUrl)}" target="_blank" rel="noopener noreferrer">
-        <span>Abrir cardápio oficial (${escHtml(campusLabel)})</span>
-        ${ICONS.arrowUpRight}
+        <span>Abrir cardápio oficial (RU ${escHtml(shortLabel)})</span>
+        ${ICONS.external}
       </a>
     </div>
   `;
@@ -56,7 +56,7 @@ export function renderRuHubBody(
     return `
       <div class="timeline-list">
         <div class="gap-row" style="justify-content:center;padding:1.4rem;">
-          <span>Carregando cardápio de ${escHtml(campusLabel)}…</span>
+          <span>Carregando cardápio do RU de ${escHtml(shortLabel)}…</span>
         </div>
         ${footerHtml}
       </div>
@@ -66,8 +66,9 @@ export function renderRuHubBody(
   if (failed || !cardapio) {
     return `
       <div class="timeline-list">
-        <div class="gap-row" style="justify-content:center;padding:1.4rem;">
-          <span>Não foi possível consultar o cardápio de ${escHtml(campusLabel)} agora.</span>
+        <div class="gap-row" style="justify-content:center;flex-wrap:wrap;gap:0.6rem;padding:1.4rem;">
+          <span>Não foi possível consultar o cardápio do RU de ${escHtml(shortLabel)} agora.</span>
+          <button type="button" class="btn btn-sm" id="ru-retry-btn">${ICONS.refresh}<span>Tentar novamente</span></button>
         </div>
         ${footerHtml}
       </div>
@@ -75,10 +76,14 @@ export function renderRuHubBody(
   }
 
   if (cardapio.empty) {
+    const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+    const emptyText = isWeekend
+      ? 'Restaurante Universitário sem cardápio publicado para este fim de semana.'
+      : `Sem cardápio publicado para o RU de ${shortLabel} nesta data (${cardapio.date}).`;
     return `
       <div class="timeline-list">
         <div class="gap-row" style="justify-content:center;padding:1.4rem;">
-          <span>Sem cardápio publicado para ${escHtml(campusLabel)} nesta data (${escHtml(cardapio.date)}).</span>
+          <span>${escHtml(emptyText)}</span>
         </div>
         ${footerHtml}
       </div>

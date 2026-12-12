@@ -3,7 +3,7 @@
  */
 import { isTopicDone } from '@/src/core/course-meta';
 import { normalizeSpace } from '@/src/recon/util';
-import { escHtml, ICONS } from '@/src/ui/design-tokens';
+import { escHtml, ICONS, toTitleCase } from '@/src/ui/design-tokens';
 import type { AvaMaterialItem, AvaModel } from '../parser';
 import { renderBoletimAnalyticsHtml } from './boletim-analytics';
 
@@ -38,7 +38,7 @@ export function buildBoletimView(model: AvaModel): string {
       <div class="card-header">
         <div>
           <h2 class="card-title">Notas e Situação na Disciplina</h2>
-          <p style="margin:0.2rem 0 0;font-size:var(--fs-sm);color:var(--text-secondary);">${escHtml(boletim.turmaTitle)}</p>
+          <p style="margin:0.2rem 0 0;font-size:var(--fs-sm);color:var(--text-secondary);">${escHtml(toTitleCase(boletim.turmaTitle))}</p>
         </div>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
           <button type="button" class="btn btn-sm" id="btn-back-ava">${ICONS.arrowLeft}<span>Voltar à turma</span></button>
@@ -339,7 +339,7 @@ function buildFrequenciaView(conteudo: Element, model?: AvaModel): { html: strin
                 ${
                   maxFaltas !== null
                     ? `<span>Máximo de Faltas Permitido: <strong class="mono">${maxFaltas}</strong></span>
-                       <span>${escHtml(remainingLabel)}: <strong class="mono">${escHtml(remainingValue)}</strong></span>`
+                       <span>${escHtml(remainingLabel)}: <span class="freq-val-inline">${escHtml(remainingValue)}</span></span>`
                     : ''
                 }
               </div>
@@ -406,11 +406,9 @@ export function buildSubpageView(doc: Document, model?: AvaModel): { html: strin
     return { html: `<div class="card"><p>Conteúdo não encontrado.</p></div>`, boundLinks };
   }
 
-  const rawTitle =
-    normalizeSpace(
-      conteudo.querySelector('legend, caption, h2:not(.sr-only), h3:not(.sr-only), .titulo')?.textContent,
-    ) || 'Seção da Turma Virtual';
-  const title = normalizeAvaSpelling(rawTitle);
+  const headingEl = conteudo.querySelector('legend, caption, h2:not(.sr-only), h3:not(.sr-only), .titulo');
+  const rawTitle = normalizeSpace(headingEl?.textContent) || 'Seção da Turma Virtual';
+  const title = toTitleCase(normalizeAvaSpelling(rawTitle));
 
   if (
     /mapa\s+de\s+frequ[eê]ncias/i.test(title) ||
@@ -512,11 +510,21 @@ export function buildSubpageView(doc: Document, model?: AvaModel): { html: strin
     })
     .join('');
 
-  const freeText = !tables.length ? extractCleanText(conteudo) : '';
+  let freeText = '';
+  if (!tables.length) {
+    const bodyClone = conteudo.cloneNode(true) as Element;
+    bodyClone
+      .querySelectorAll('script, style, noscript, template, .sr-only, input, select, textarea, legend, caption, h2:not(.sr-only), h3:not(.sr-only), .titulo')
+      .forEach((n) => n.remove());
+    freeText = normalizeSpace(bodyClone.textContent);
+    if (rawTitle && freeText.toLowerCase().startsWith(rawTitle.toLowerCase())) {
+      freeText = freeText.slice(rawTitle.length).replace(/^[\s:–—-]+/, '').trim();
+    }
+  }
 
   return {
     html: `
-      <section class="card">
+      <section class="card ava-subpage-card">
         <div class="card-header">
           <h2 class="card-title">${escHtml(title)}</h2>
           ${
@@ -529,7 +537,7 @@ export function buildSubpageView(doc: Document, model?: AvaModel): { html: strin
         </div>
         ${
           tablesHtml ||
-          `<p style="color:var(--text-secondary);font-size:0.88rem;white-space:pre-line;">${escHtml(freeText || 'Nenhum registro listado nesta seção.')}</p>`
+          `<p class="ava-empty-msg">${escHtml(freeText || 'Nenhum registro listado nesta seção.')}</p>`
         }
       </section>
     `,

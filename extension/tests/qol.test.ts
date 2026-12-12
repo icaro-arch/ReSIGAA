@@ -144,6 +144,10 @@ describe('QoL Estudantil & Calouros — Decodificador, Guia, RU Multi-campus e A
     expect(abbrs[1]?.textContent).toBe('6N12');
     expect(abbrs[1]?.getAttribute('title')).toBe('Sex · Noite · 18:00–20:00');
 
+    // Dica inline no campo de busca de horário (idempotente)
+    expect(doc.querySelectorAll('.sg-sched-hint')).toHaveLength(1);
+    expect(doc.querySelector('.sg-sched-hint')?.textContent).toContain('Ex.: 35M12');
+
     // Nunca altera links JSF com onclick, inputs, selects, scripts ou ViewState
     expect(doc.querySelector('a[onclick] abbr')).toBeNull();
     expect(doc.querySelector('input[name="javax.faces.ViewState"]')?.getAttribute('value')).toBe('j_id35M12');
@@ -153,6 +157,7 @@ describe('QoL Estudantil & Calouros — Decodificador, Guia, RU Multi-campus e A
     const second = enhanceLevel1ScheduleCodes(doc);
     expect(second).toBe(0);
     expect(doc.querySelectorAll('abbr.sg-sched-code')).toHaveLength(2);
+    expect(doc.querySelectorAll('.sg-sched-hint')).toHaveLength(1);
   });
 
   it('Portal ⌘K decodifica horários ao vivo, resolve sinônimos de calouros e abre o modal Guia acadêmico', () => {
@@ -268,8 +273,18 @@ describe('QoL Estudantil & Calouros — Decodificador, Guia, RU Multi-campus e A
     expect((shadow.getElementById('ru-ext-link') as HTMLAnchorElement).href).toContain(
       '5-restaurante-universitario-de-quixada',
     );
-    expect(shadow.getElementById('hub-body')?.textContent).toContain('Sem cardápio publicado para UFC Quixadá');
+    const emptyRuText = shadow.getElementById('hub-body')?.textContent ?? '';
+    expect(emptyRuText).toMatch(/sem cardápio publicado/i);
     expect(fetchSpy).toHaveBeenCalled();
+
+    // Erro de rede exibe botão "Tentar novamente" e mensagem natural
+    fetchSpy.mockRejectedValueOnce(new Error('Network down'));
+    const select2 = shadow.getElementById('ru-campus-select') as HTMLSelectElement;
+    select2.value = '3-restaurante-universitario-de-russas';
+    select2.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 25));
+    expect(shadow.getElementById('hub-body')?.textContent).toContain('cardápio do RU de Russas');
+    expect(shadow.getElementById('ru-retry-btn')?.textContent).toContain('Tentar novamente');
   });
 
   it('limita valores absurdos de faltas em localStorage (ex.: 62/16) e exibe saldo humanizado em aulas (2h)', () => {
@@ -333,6 +348,7 @@ describe('QoL Estudantil & Calouros — Decodificador, Guia, RU Multi-campus e A
     mountAvaUI(boletimDoc, boletimShadow, 'dark', () => {}, () => {});
 
     expect(boletimShadow.getElementById('btn-print-boletim')?.classList.contains('btn-primary')).toBe(false);
+    expect(boletimShadow.querySelector('details.af-rule-hint summary')?.textContent).toContain('Regra da Avaliação Final (UFC)');
     expect(boletimShadow.getElementById('calc-summary-host')?.textContent).toContain('(Média + AF) / 2');
     expect(boletimShadow.getElementById('calc-summary-host')?.textContent).toContain('AF ≥ 4,0');
 
@@ -393,5 +409,24 @@ describe('QoL Estudantil & Calouros — Decodificador, Guia, RU Multi-campus e A
     expect(subDoc.documentElement.classList.contains('sigaa-level1-active')).toBe(true);
     expect(rootHost.hidden).toBe(true);
     expect(localStorage.getItem(LS_UI_ENABLED)).toBe('true');
+
+    // 4. Subpágina vazia separa título (<h2>) de estado vazio (.ava-empty-msg)
+    const emptySubDoc = new DOMParser().parseFromString(
+      `<!DOCTYPE html><html><body>
+        <div id="nomeTurma"><a href="/sigaa/ava/index.jsf">CK0282 - POO (2026.2 - T01)</a></div>
+        <div id="conteudo">
+          <h3>Tarefas</h3>
+          <p>Nenhum item foi encontrado.</p>
+        </div>
+      </body></html>`,
+      'text/html',
+    );
+    const emptyHost = emptySubDoc.createElement('div');
+    const emptyShadow = emptyHost.attachShadow({ mode: 'open' });
+    mountAvaUI(emptySubDoc, emptyShadow, 'dark', () => {}, () => {});
+    expect(emptyShadow.querySelector('.ava-subpage-card h2.card-title')?.textContent).toBe('Tarefas');
+    expect(emptyShadow.querySelector('.ava-subpage-card .ava-empty-msg')?.textContent).toBe(
+      'Nenhum item foi encontrado.',
+    );
   });
 });

@@ -2,7 +2,7 @@
  * Renderização do roteiro diário (timeline + intervalos livres) e helpers auxiliares do Portal.
  */
 import { getCustomEventsForDate, timeToMinutes, toIsoDate } from '@/src/core/course-meta';
-import { COURSE_PALETTE, escHtml, ICONS } from '@/src/ui/design-tokens';
+import { COURSE_PALETTE, escHtml, ICONS, toTitleCase } from '@/src/ui/design-tokens';
 import type { PortalMenuItem, TurmaItem, Weekday } from '../parser';
 
 export function initials(name: string): string {
@@ -107,7 +107,7 @@ export function renderDailyTimeline(
           role="link"
           tabindex="0"
           data-open-turma="${escHtml(cur.turma.idTurma)}"
-          aria-label="Abrir AVA de ${escHtml(cur.turma.codigoDisciplina)} · ${escHtml(cur.turma.nomeDisciplina)}"
+          aria-label="Abrir AVA de ${escHtml(cur.turma.codigoDisciplina)} · ${escHtml(toTitleCase(cur.turma.nomeDisciplina))}"
           style="--slot-color:${color}"
         >
           <div class="slot-left">
@@ -119,7 +119,7 @@ export function renderDailyTimeline(
             </div>
             <div style="min-width:0;">
               <div class="slot-title">
-                <span class="mono">${escHtml(cur.turma.codigoDisciplina)}</span> · ${escHtml(cur.turma.nomeDisciplina)}
+                <span class="mono">${escHtml(cur.turma.codigoDisciplina)}</span> · ${escHtml(toTitleCase(cur.turma.nomeDisciplina))}
               </div>
               <div class="slot-meta">
                 Turma ${escHtml(cur.turma.codigoTurma)} · ${escHtml(cur.turma.local || 'Local a definir')}

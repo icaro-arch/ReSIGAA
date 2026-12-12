@@ -12,7 +12,7 @@ import {
 import { switchAvaTurma, triggerClick } from '@/src/core/jsf-bridge';
 import { enhanceLevel1ScheduleCodes } from '@/src/core/schedule-decoder';
 import { normalizeSpace } from '@/src/recon/util';
-import { escHtml, ICONS } from '@/src/ui/design-tokens';
+import { escHtml, ICONS, toTitleCase } from '@/src/ui/design-tokens';
 import { type AvaMaterialItem, type AvaModel, parseAva } from '../parser';
 import { AVA_CSS } from './styles';
 import { setupBoletimAnalytics } from './boletim-analytics';
@@ -84,7 +84,7 @@ export function mountAvaUI(
             <span>${escHtml(model.codigoDisciplina)} · ${escHtml(meta.area)}</span>
           </span>
           <div>
-            <h1 class="ava-course-title">${escHtml(model.nomeDisciplina)}</h1>
+            <h1 class="ava-course-title">${escHtml(toTitleCase(model.nomeDisciplina))}</h1>
             <p class="ava-course-sub">${escHtml(model.subtituloTurma || model.semestreAtual)} · ${escHtml(meta.dept)}</p>
           </div>
         </div>
@@ -99,7 +99,7 @@ export function mountAvaUI(
                       (t) =>
                         `<option value="${escHtml(t.idTurma)}" ${
                           model.fullTitle.includes(t.codigo) ? 'selected' : ''
-                        }>${escHtml(t.codigo)} — ${escHtml(t.nome)}</option>`,
+                        }>${escHtml(t.codigo)} — ${escHtml(toTitleCase(t.nome))}</option>`,
                     )
                     .join('')}
                 </select>`

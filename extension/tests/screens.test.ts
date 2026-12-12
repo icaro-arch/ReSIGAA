@@ -356,8 +356,8 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     expect(passport.textContent).not.toContain('Integralização');
     expect(passport.textContent).toContain('Carga Semestre');
 
-    expect(shadow.innerHTML).toContain('CK0282 · COMPUTAÇÃO');
-    expect(shadow.innerHTML).toContain('4H/SEM · 64H');
+    expect(shadow.innerHTML).toContain('CK0282 · Computação');
+    expect(shadow.innerHTML).toContain('4h/sem · 64h');
 
     // Alternar dia no Schedule Hub
     const segBtn = shadow.querySelector<HTMLElement>('[data-day-btn="SEG"]')!;

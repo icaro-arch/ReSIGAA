@@ -227,6 +227,14 @@ export const LEVEL1_FORMS_CSS = /* css */ `
     font-size: var(--sg-fs-xs) !important;
   }
 
+  html.sigaa-level1-active .sg-sched-hint {
+    display: inline-block !important;
+    margin-left: var(--sg-s-2) !important;
+    color: var(--sg-text-muted) !important;
+    font-size: var(--sg-fs-xs) !important;
+    font-weight: 400 !important;
+  }
+
   html.sigaa-level1-active .mce-tinymce {
     border-color: var(--sg-border-field) !important;
   }

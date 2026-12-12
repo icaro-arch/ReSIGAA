@@ -49,7 +49,7 @@ export function inferCourseMeta(codigoDisciplina: string, nomeDisciplina = ''): 
 
   if (prefix === 'CK') {
     return {
-      area: 'COMPUTAÇÃO',
+      area: 'Computação',
       dept: 'DC/UFC',
       filterKey: 'computacao',
       filterLabel: 'Computação (CK)',
@@ -62,7 +62,7 @@ export function inferCourseMeta(codigoDisciplina: string, nomeDisciplina = ''): 
 
   if (prefix === 'CB') {
     return {
-      area: 'MATEMÁTICA',
+      area: 'Matemática',
       dept: 'DMAT/UFC',
       filterKey: 'matematica',
       filterLabel: 'Matemática (CB)',
@@ -80,7 +80,7 @@ export function inferCourseMeta(codigoDisciplina: string, nomeDisciplina = ''): 
       name.includes('LABORATORIO') ||
       name.includes('LAB.');
     return {
-      area: isExp ? 'FÍSICA · LAB' : 'FÍSICA',
+      area: isExp ? 'Física · Lab' : 'Física',
       dept: isExp ? 'DF/Pici' : 'DF/UFC',
       filterKey: 'fisica',
       filterLabel: 'Física (CD)',
@@ -93,7 +93,7 @@ export function inferCourseMeta(codigoDisciplina: string, nomeDisciplina = ''): 
 
   if (['CT', 'TI', 'TD', 'TE', 'TC', 'TM', 'TP'].includes(prefix)) {
     return {
-      area: 'ENGENHARIA',
+      area: 'Engenharia',
       dept: 'CT/UFC',
       filterKey: 'engenharia',
       filterLabel: 'Engenharia',
@@ -105,7 +105,7 @@ export function inferCourseMeta(codigoDisciplina: string, nomeDisciplina = ''): 
   }
 
   return {
-    area: 'ACADÊMICO',
+    area: 'Acadêmico',
     dept: 'UFC',
     filterKey: 'outros',
     filterLabel: 'Outras Áreas',
@@ -124,7 +124,7 @@ export function timeToMinutes(hhmm: string): number {
 
 export function computeWorkload(slots: ScheduleSlot[]): CourseWorkload {
   if (!slots.length) {
-    return { weeklyHours: 4, semesterHours: 64, badgeLabel: '4H/SEM · 64H' };
+    return { weeklyHours: 4, semesterHours: 64, badgeLabel: '4h/sem · 64h' };
   }
   let totalMinutes = 0;
   for (const s of slots) {
@@ -139,7 +139,7 @@ export function computeWorkload(slots: ScheduleSlot[]): CourseWorkload {
   return {
     weeklyHours,
     semesterHours,
-    badgeLabel: `${weeklyHours}H/SEM · ${semesterHours}H`,
+    badgeLabel: `${weeklyHours}h/sem · ${semesterHours}h`,
   };
 }
 

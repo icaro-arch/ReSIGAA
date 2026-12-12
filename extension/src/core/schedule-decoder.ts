@@ -158,15 +158,14 @@ const SKIP_ANCESTOR_SELECTOR =
 
 /**
  * Varre com segurança nós de texto em tabelas Nível 1 do SIGAA e envolve códigos
- * de horário (ex.: `35M12`) em `<abbr class="sg-sched-code" title="...">` de forma idempotente.
+ * de horário (ex.: `35M12`) em `<abbr class="sg-sched-code" title="...">` de forma idempotente,
+ * além de adicionar dica inline em campos de busca de `Horário`.
  */
 export function enhanceLevel1ScheduleCodes(doc: Document): number {
+  let wrappedCount = 0;
   const cells = doc.querySelectorAll(
     'table.listagem td, table.visualizacao td, #turmas-portal td, table.tabelaRelatorio td',
   );
-  if (!cells.length) return 0;
-
-  let wrappedCount = 0;
 
   cells.forEach((td) => {
     const walker = doc.createTreeWalker(td, NodeFilter.SHOW_TEXT);
@@ -222,6 +221,32 @@ export function enhanceLevel1ScheduleCodes(doc: Document): number {
       }
     }
   });
+
+  // Dica discreta em campos de busca por horário (ex.: Consulta Geral de Turmas)
+  const candidateInputs = new Set<HTMLInputElement>();
+  doc.querySelectorAll<HTMLTableRowElement>('tr').forEach((tr) => {
+    const headerText = tr.querySelector('th, label')?.textContent ?? '';
+    if (!/hor[aá]rio/i.test(headerText)) return;
+    const inp = tr.querySelector<HTMLInputElement>('input[type="text"], input[type="search"], input:not([type])');
+    if (inp) candidateInputs.add(inp);
+  });
+  doc
+    .querySelectorAll<HTMLInputElement>('input[id*="horario" i]:not([type="hidden"]), input[name*="horario" i]:not([type="hidden"])')
+    .forEach((inp) => {
+      candidateInputs.add(inp);
+    });
+
+  for (const inp of candidateInputs) {
+    if (inp.hasAttribute('data-sigaa-sched-hint')) continue;
+    const container = inp.closest('td') ?? inp.parentElement;
+    if (container?.querySelector('.sg-sched-hint[data-sigaa-sched-hint]')) continue;
+    inp.setAttribute('data-sigaa-sched-hint', '1');
+    const hint = doc.createElement('span');
+    hint.className = 'sg-sched-hint';
+    hint.setAttribute('data-sigaa-sched-hint', '1');
+    hint.textContent = 'Ex.: 35M12 (Ter, Qui · 08:00–10:00)';
+    inp.insertAdjacentElement('afterend', hint);
+  }
 
   return wrappedCount;
 }
