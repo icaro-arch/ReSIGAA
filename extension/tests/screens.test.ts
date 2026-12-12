@@ -909,7 +909,7 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     noticeViewDoc.body.appendChild(viewHost);
     const viewShadow = viewHost.attachShadow({ mode: 'open' });
     mountAvaUI(noticeViewDoc, viewShadow, 'dark', () => {}, () => {});
-    expect(viewShadow.textContent).toContain('VISUALIZAÇÃO DE NOTÍCIA');
+    expect(viewShadow.textContent).toContain('Visualização de notícia');
     expect(viewShadow.textContent).toContain('PROVA-2 segunda chamada');
     expect(viewShadow.textContent).toContain('Caros alunos de FMC');
     expect(viewShadow.querySelector('[data-sub-link]')).toBeTruthy();

@@ -5,6 +5,7 @@
  */
 import { type DetectedScreen, detectScreen } from '@/src/core/detector';
 import { onBridgeStateChange } from '@/src/core/jsf-bridge';
+import { enhanceLevel1ScheduleCodes } from '@/src/core/schedule-decoder';
 import { saveSettings } from '@/src/recon/settings';
 import type { ReconSettings } from '@/src/recon/types';
 import { mountAvaUI } from '@/src/screens/ava/ui';
@@ -80,6 +81,7 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
       doc.documentElement.classList.remove('sigaa-level3-active');
       doc.documentElement.classList.toggle('sigaa-l1-report', screen.id === 'relatorio');
       rootHost!.hidden = true;
+      enhanceLevel1ScheduleCodes(doc);
       if (screen.id === 'relatorio') {
         void tryPassiveCaptureEstruturaCurricular(doc);
       }
