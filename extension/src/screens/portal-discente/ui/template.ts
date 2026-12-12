@@ -428,8 +428,17 @@ export function renderPortalShell(params: PortalShellParams): string {
                           >
                             <div class="attendance-meta" title="Faltas em horas-aula (limite de 25% = ${att.maxFaltas}h)">
                               <div class="attendance-label-row">
-                                <span>Faltas</span>
-                                <strong data-att-text>${att.totalFaltas}/${att.maxFaltas}</strong>
+                                <span>Faltas (h)</span>
+                                <span style="display:inline-flex;align-items:center;gap:0.35rem;">
+                                  <button
+                                    type="button"
+                                    class="att-reset-btn"
+                                    data-att-reset="${escHtml(t.codigoDisciplina)}"
+                                    title="Zerar registro manual de faltas"
+                                    ${att.totalFaltas > 0 ? '' : 'hidden'}
+                                  >Zerar</button>
+                                  <span><strong data-att-text>${att.totalFaltas}/${att.maxFaltas}</strong>h</span>
+                                </span>
                               </div>
                               <div class="attendance-bar-track">
                                 <div class="attendance-bar-fill" data-att-fill style="width:${attPct}%"></div>

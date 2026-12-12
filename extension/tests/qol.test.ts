@@ -258,39 +258,45 @@ describe('QoL Estudantil & Calouros — Decodificador, Guia, RU Multi-campus e A
       );
     });
 
-    const doc = makePortalDocument();
-    const host = doc.createElement('div');
-    doc.body.appendChild(host);
-    const shadow = host.attachShadow({ mode: 'open' });
-    mountPortalDiscenteUI(doc, shadow, 'dark', () => {});
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 13, 11, 0, 0));
+    try {
+      const doc = makePortalDocument();
+      const host = doc.createElement('div');
+      doc.body.appendChild(host);
+      const shadow = host.attachShadow({ mode: 'open' });
+      mountPortalDiscenteUI(doc, shadow, 'dark', () => {});
 
-    shadow.getElementById('hub-mode-ru')!.click();
-    await new Promise((r) => setTimeout(r, 25));
+      shadow.getElementById('hub-mode-ru')!.click();
+      await new Promise((r) => setTimeout(r, 25));
 
-    const select = shadow.getElementById('ru-campus-select') as HTMLSelectElement;
-    expect(select).toBeTruthy();
-    expect(shadow.getElementById('hub-body')?.textContent).toContain('Baião de Dois');
+      const select = shadow.getElementById('ru-campus-select') as HTMLSelectElement;
+      expect(select).toBeTruthy();
+      expect(shadow.getElementById('hub-body')?.textContent).toContain('Baião de Dois');
 
-    select.value = '5-restaurante-universitario-de-quixada';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 25));
+      select.value = '5-restaurante-universitario-de-quixada';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 25));
 
-    expect(getSelectedRuCampus()).toBe('5-restaurante-universitario-de-quixada');
-    expect((shadow.getElementById('ru-ext-link') as HTMLAnchorElement).href).toContain(
-      '5-restaurante-universitario-de-quixada',
-    );
-    const emptyRuText = shadow.getElementById('hub-body')?.textContent ?? '';
-    expect(emptyRuText).toMatch(/sem cardápio publicado/i);
-    expect(fetchSpy).toHaveBeenCalled();
+      expect(getSelectedRuCampus()).toBe('5-restaurante-universitario-de-quixada');
+      expect((shadow.getElementById('ru-ext-link') as HTMLAnchorElement).href).toContain(
+        '5-restaurante-universitario-de-quixada',
+      );
+      const emptyRuText = shadow.getElementById('hub-body')?.textContent ?? '';
+      expect(emptyRuText).toMatch(/sem cardápio publicado/i);
+      expect(fetchSpy).toHaveBeenCalled();
 
-    // Erro de rede exibe botão "Tentar novamente" e mensagem natural
-    fetchSpy.mockRejectedValueOnce(new Error('Network down'));
-    const select2 = shadow.getElementById('ru-campus-select') as HTMLSelectElement;
-    select2.value = '3-restaurante-universitario-de-russas';
-    select2.dispatchEvent(new Event('change', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 25));
-    expect(shadow.getElementById('hub-body')?.textContent).toContain('cardápio do RU de Russas');
-    expect(shadow.getElementById('ru-retry-btn')?.textContent).toContain('Tentar novamente');
+      // Erro de rede em dia útil exibe mensagem de falha e botão "Tentar novamente"
+      fetchSpy.mockRejectedValueOnce(new Error('Network down'));
+      const select2 = shadow.getElementById('ru-campus-select') as HTMLSelectElement;
+      select2.value = '3-restaurante-universitario-de-russas';
+      select2.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 25));
+      expect(shadow.getElementById('hub-body')?.textContent).toContain('cardápio do RU de Russas');
+      expect(shadow.getElementById('ru-retry-btn')?.textContent).toContain('Tentar novamente');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('limita valores absurdos de faltas em localStorage (ex.: 62/16) e exibe saldo humanizado em aulas (2h)', () => {

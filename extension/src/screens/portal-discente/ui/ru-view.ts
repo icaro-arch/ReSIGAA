@@ -64,10 +64,14 @@ export function renderRuHubBody(
   }
 
   if (failed || !cardapio) {
+    const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+    const msg = isWeekend
+      ? 'Restaurante Universitário sem cardápio publicado para este fim de semana.'
+      : `Não foi possível consultar o cardápio do RU de ${shortLabel} agora.`;
     return `
       <div class="timeline-list">
         <div class="gap-row" style="justify-content:center;flex-wrap:wrap;gap:0.6rem;padding:1.4rem;">
-          <span>Não foi possível consultar o cardápio do RU de ${escHtml(shortLabel)} agora.</span>
+          <span>${escHtml(msg)}</span>
           <button type="button" class="btn btn-sm" id="ru-retry-btn">${ICONS.refresh}<span>Tentar novamente</span></button>
         </div>
         ${footerHtml}

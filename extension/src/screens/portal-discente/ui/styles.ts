@@ -48,11 +48,11 @@ export const PORTAL_CSS = /* css */ `
   }
 
   .topbar-main .search-box {
-    flex: 0 1 390px;
+    flex: 1 1 200px;
     width: 100%;
-    max-width: 390px;
+    max-width: 360px;
     min-width: 0;
-    margin: 0;
+    margin: 0 auto;
   }
 
   .topbar-main .search-input {
@@ -95,8 +95,8 @@ export const PORTAL_CSS = /* css */ `
   }
 
   .brand {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 0 0 auto;
+    min-width: max-content;
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -242,8 +242,7 @@ export const PORTAL_CSS = /* css */ `
   }
 
   .topbar-right {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -255,7 +254,7 @@ export const PORTAL_CSS = /* css */ `
     display: inline-flex;
     align-items: center;
     gap: 0.2rem;
-    min-width: 0;
+    flex-shrink: 0;
   }
 
   .quick-pill {
@@ -288,6 +287,7 @@ export const PORTAL_CSS = /* css */ `
   .topbar-theme-btn {
     width: 34px;
     height: 34px;
+    flex-shrink: 0;
     background: transparent;
     border: 0;
     border-radius: var(--radius-sm);
@@ -301,6 +301,7 @@ export const PORTAL_CSS = /* css */ `
   }
 
   .topbar-logout-btn {
+    flex-shrink: 0;
     border-radius: var(--radius-sm);
     padding: 0.38rem 0.92rem;
     gap: 0.42rem;
@@ -1671,6 +1672,26 @@ export const PORTAL_CSS = /* css */ `
     border-color: var(--accent);
   }
 
+  .att-reset-btn {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    padding: 0.08rem 0.38rem;
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+    line-height: 1.3;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .att-reset-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    border-color: var(--border-field);
+  }
+
   /* Bottom Split: Full-width Weekly Matrix + Coordination Notices */
   .bottom-split {
     display: grid;
@@ -1834,9 +1855,10 @@ export const PORTAL_CSS = /* css */ `
   .notice-tag {
     padding: 0.12rem 0.42rem;
     border-radius: var(--radius-xs);
-    background: var(--tertiary-soft);
-    color: var(--tertiary);
-    font-weight: 600;
+    background: var(--bg-surface-low);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-weight: 500;
   }
 
   .notice-title {

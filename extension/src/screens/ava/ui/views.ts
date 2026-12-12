@@ -38,7 +38,11 @@ export function buildBoletimView(model: AvaModel): string {
       <div class="card-header">
         <div>
           <h2 class="card-title">Notas e Situação na Disciplina</h2>
-          <p style="margin:0.2rem 0 0;font-size:var(--fs-sm);color:var(--text-secondary);">${escHtml(toTitleCase(boletim.turmaTitle))}</p>
+          <p style="margin:0.2rem 0 0;font-size:var(--fs-sm);color:var(--text-secondary);">${escHtml(
+            boletim.turmaTitle.replace(/\b([A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,})+)\b/g, (m) =>
+              toTitleCase(m),
+            ),
+          )}</p>
         </div>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
           <button type="button" class="btn btn-sm" id="btn-back-ava">${ICONS.arrowLeft}<span>Voltar à turma</span></button>

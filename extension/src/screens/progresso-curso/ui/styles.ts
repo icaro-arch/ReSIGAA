@@ -470,7 +470,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   .board-viewport {
     position: relative;
     overflow: auto;
-    max-height: clamp(340px, calc(100vh - 280px), 560px);
+    max-height: clamp(340px, 70vh, 580px);
     padding: var(--s-3);
     scrollbar-width: thin;
     scrollbar-gutter: stable;
@@ -485,7 +485,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   .board-columns {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(var(--period-count, 10), minmax(148px, 172px));
+    grid-template-columns: repeat(var(--period-count, 10), minmax(172px, 192px));
     gap: var(--s-2);
     align-items: start;
   }
@@ -728,6 +728,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     font-weight: 600;
     line-height: 1.3;
     color: var(--text-primary);
+    text-wrap: balance;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;

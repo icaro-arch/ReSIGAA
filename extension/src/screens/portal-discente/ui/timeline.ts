@@ -60,10 +60,51 @@ export function renderDailyTimeline(
     })),
   ].sort((a, b) => a.startMin - b.startMin);
 
+const DAY_DISPLAY: Record<Weekday, string> = {
+  SEG: 'Seg',
+  TER: 'Ter',
+  QUA: 'Qua',
+  QUI: 'Qui',
+  SEX: 'Sex',
+  SAB: 'Sáb',
+};
+
+const WEEKDAY_ORDER: readonly Weekday[] = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
+
+function findNextScheduledClass(day: Weekday, turmas: TurmaItem[]): { day: Weekday; inicio: string; fim: string; nome: string } | null {
+  const startIdx = WEEKDAY_ORDER.indexOf(day);
+  for (let offset = 1; offset <= WEEKDAY_ORDER.length; offset++) {
+    const candidateDay = WEEKDAY_ORDER[(Math.max(0, startIdx) + offset) % WEEKDAY_ORDER.length]!;
+    const daySlots = turmas
+      .flatMap((t) =>
+        t.slots
+          .filter((s) => s.dia === candidateDay)
+          .map((s) => ({
+            day: candidateDay,
+            inicio: s.inicio,
+            fim: s.fim,
+            nome: toTitleCase(t.nomeDisciplina),
+            startMin: timeToMinutes(s.inicio),
+          })),
+      )
+      .sort((a, b) => a.startMin - b.startMin);
+    if (daySlots.length) {
+      const first = daySlots[0]!;
+      return { day: first.day, inicio: first.inicio, fim: first.fim, nome: first.nome };
+    }
+  }
+  return null;
+}
+
   if (!items.length) {
+    const nextClass = findNextScheduledClass(day, turmas);
+    const nextHtml = nextClass
+      ? `<span style="font-size:var(--fs-xs);color:var(--text-muted);">Próxima aula: <strong style="color:var(--text-secondary);font-weight:600;">${escHtml(DAY_DISPLAY[nextClass.day])} ${escHtml(nextClass.inicio)}–${escHtml(nextClass.fim)} · ${escHtml(nextClass.nome)}</strong></span>`
+      : '';
     return `
-      <div class="gap-row" style="justify-content:center;padding:1.4rem;">
-        <span>Nenhuma aula ou evento previsto para ${escHtml(day)} — dia livre para estudo.</span>
+      <div class="gap-row" style="flex-direction:column;align-items:center;justify-content:center;gap:0.35rem;padding:1.4rem;text-align:center;">
+        <span>Nenhuma aula ou evento previsto para ${escHtml(DAY_DISPLAY[day])} — dia livre para estudo.</span>
+        ${nextHtml}
       </div>
     `;
   }

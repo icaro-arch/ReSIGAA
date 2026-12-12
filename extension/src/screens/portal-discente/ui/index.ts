@@ -9,6 +9,7 @@ import {
   getCustomEventsForDate,
   inferCourseMeta,
   removeCustomEvent,
+  resetCourseAttendanceOffset,
   setPendingAvaNotice,
   toIsoDate,
 } from '@/src/core/course-meta';
@@ -152,14 +153,14 @@ export function mountPortalDiscenteUI(
     root.querySelectorAll<HTMLElement>('[data-open-turma]').forEach((el) => {
       el.addEventListener('click', (e) => {
         const target = e.target as HTMLElement | null;
-        if (target?.closest('.attendance-controls, .snapshot-link, [data-open-notice]')) return;
+        if (target?.closest('.attendance-controls, .att-reset-btn, .snapshot-link, [data-open-notice]')) return;
         const id = el.getAttribute('data-open-turma');
         if (id) openTurmaVirtual(doc, id);
       });
       el.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const target = e.target as HTMLElement | null;
-        if (target?.closest('.attendance-controls, .snapshot-link, [data-open-notice]')) return;
+        if (target?.closest('.attendance-controls, .att-reset-btn, .snapshot-link, [data-open-notice]')) return;
         e.preventDefault();
         const id = el.getAttribute('data-open-turma');
         if (id) openTurmaVirtual(doc, id);
@@ -182,7 +183,21 @@ export function mountPortalDiscenteUI(
     });
   });
 
-  // Controle manual discreto de faltas (-2/+2 por aula) dentro dos cards de turma
+  // Controle manual discreto de faltas (-2/+2 por aula) e reset dentro dos cards de turma
+  function applyAttendanceRowUpdate(row: HTMLElement | null, view: ReturnType<typeof adjustCourseAttendance>) {
+    if (!row) return;
+    row.classList.remove('is-ok', 'is-warn', 'is-danger');
+    row.classList.add(`is-${view.level}`);
+    const textEl = row.querySelector<HTMLElement>('[data-att-text]');
+    const fillEl = row.querySelector<HTMLElement>('[data-att-fill]');
+    const hintEl = row.querySelector<HTMLElement>('[data-att-hint]');
+    const resetEl = row.querySelector<HTMLElement>('[data-att-reset]');
+    if (textEl) textEl.textContent = `${view.totalFaltas}/${view.maxFaltas}`;
+    if (fillEl) fillEl.style.width = `${Math.round(view.ratio * 100)}%`;
+    if (hintEl) hintEl.textContent = view.statusHint;
+    if (resetEl) resetEl.hidden = view.totalFaltas <= 0;
+  }
+
   shadow.querySelectorAll<HTMLElement>('[data-att-dec], [data-att-inc]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -192,17 +207,18 @@ export function mountPortalDiscenteUI(
       const delta = decCode ? -2 : 2;
       const row = btn.closest<HTMLElement>('[data-att-card]');
       const fallbackMax = Number(row?.getAttribute('data-att-max') || '16');
-      const view = adjustCourseAttendance(code, delta, fallbackMax);
-      if (row) {
-        row.classList.remove('is-ok', 'is-warn', 'is-danger');
-        row.classList.add(`is-${view.level}`);
-        const textEl = row.querySelector<HTMLElement>('[data-att-text]');
-        const fillEl = row.querySelector<HTMLElement>('[data-att-fill]');
-        const hintEl = row.querySelector<HTMLElement>('[data-att-hint]');
-        if (textEl) textEl.textContent = `${view.totalFaltas}/${view.maxFaltas}`;
-        if (fillEl) fillEl.style.width = `${Math.round(view.ratio * 100)}%`;
-        if (hintEl) hintEl.textContent = view.statusHint;
-      }
+      applyAttendanceRowUpdate(row, adjustCourseAttendance(code, delta, fallbackMax));
+    });
+  });
+
+  shadow.querySelectorAll<HTMLElement>('[data-att-reset]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const code = btn.getAttribute('data-att-reset');
+      if (!code) return;
+      const row = btn.closest<HTMLElement>('[data-att-card]');
+      const fallbackMax = Number(row?.getAttribute('data-att-max') || '16');
+      applyAttendanceRowUpdate(row, resetCourseAttendanceOffset(code, fallbackMax));
     });
   });
 
