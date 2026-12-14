@@ -10,6 +10,8 @@ export const LEVEL1_FEEDBACK_CSS = /* css */ `
     list-style: none !important;
     margin: 0 0 var(--sg-s-4) !important;
     padding: var(--sg-s-3) var(--sg-s-4) !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     border: 1px solid var(--sg-border-subtle) !important;
     border-radius: var(--sg-radius-sm) !important;
     font-size: var(--sg-fs-sm) !important;

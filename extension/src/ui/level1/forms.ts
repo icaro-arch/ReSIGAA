@@ -110,6 +110,11 @@ export const LEVEL1_FORMS_CSS = /* css */ `
     color: var(--sg-text-primary) !important;
   }
 
+  html.sigaa-level1-active :is(input, select, textarea) {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
   html.sigaa-level1-active :is(input:is([type="text"], [type="password"], [type="email"], [type="number"], [type="tel"], [type="search"], [type="date"], [type="file"]), input:not([type]), textarea) {
     background-color: var(--sg-bg-field) !important;
     background-image: none !important;
@@ -118,6 +123,8 @@ export const LEVEL1_FORMS_CSS = /* css */ `
     border-radius: var(--sg-radius-sm) !important;
     padding: var(--sg-s-1) var(--sg-s-2) !important;
     min-height: 32px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     font: inherit !important;
     box-shadow: none !important;
   }
@@ -129,6 +136,8 @@ export const LEVEL1_FORMS_CSS = /* css */ `
     border-radius: var(--sg-radius-sm) !important;
     padding: var(--sg-s-1) var(--sg-s-2) !important;
     min-height: 32px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     font: inherit !important;
     box-shadow: none !important;
   }

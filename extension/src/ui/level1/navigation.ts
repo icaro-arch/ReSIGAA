@@ -1,6 +1,12 @@
 export const LEVEL1_NAVIGATION_CSS = /* css */ `
   /* JSCookMenu / ThemeOffice */
   html.sigaa-level1-active #menu-dropdown {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-x: auto !important;
     background-color: var(--sg-bg-surface-low) !important;
     background-image: none !important;
     border: 1px solid var(--sg-border) !important;
@@ -8,10 +14,25 @@ export const LEVEL1_NAVIGATION_CSS = /* css */ `
     margin-bottom: var(--sg-s-4) !important;
   }
 
+  html.sigaa-level1-active #menu-dropdown > ul {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    max-width: 100% !important;
+  }
+
   html.sigaa-level1-active table.ThemeOfficeMenu {
+    width: 100% !important;
+    max-width: 100% !important;
     background-color: transparent !important;
     background-image: none !important;
     border: 0 !important;
+  }
+
+  html.sigaa-level1-active table.ThemeOfficeMenu > tbody > tr {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
   }
 
   html.sigaa-level1-active td.ThemeOfficeMainItem {

@@ -17,7 +17,8 @@ export const LEVEL1_TABLES_CSS = /* css */ `
   }
 
   html.sigaa-level1-active table:is(.listagem, .listing, .visualizacao, .participantes, .tabelaRelatorio) :is(thead, thead tr, thead th, thead td, tr.linhaCinza, tr.linhaCinza > th, tr.linhaCinza > td, tr.titulo, tr.titulo > th, tr.titulo > td, tr.header, tr.header > th, tr.header > td),
-  html.sigaa-level1-active table.tabelaRelatorio th {
+  html.sigaa-level1-active table.tabelaRelatorio th,
+  html.sigaa-level1-active #relatorio-container thead th {
     background-color: var(--sg-bg-surface-low) !important;
     background-image: none !important;
     color: var(--sg-text-primary) !important;
@@ -26,6 +27,10 @@ export const LEVEL1_TABLES_CSS = /* css */ `
     border: 0 !important;
     border-bottom: 1px solid var(--sg-border-subtle) !important;
     padding: var(--sg-s-2) var(--sg-s-3) !important;
+  }
+
+  html.sigaa-level1-active :is(table.tabelaRelatorio th, #relatorio-container thead th) :is(span, strong, b, p, div, font) {
+    color: inherit !important;
   }
 
   html.sigaa-level1-active table:is(.listagem, .listing, .visualizacao, .participantes, .tabelaRelatorio) tbody > tr:not(.title_regular):not(.title_irregular):not(.title_pendente) > td:not(.title_regular):not(.title_irregular):not(.title_pendente):not(.ok):not(.pendencia) {

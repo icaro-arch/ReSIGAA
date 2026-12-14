@@ -4,9 +4,12 @@ export const LEVEL1_CHROME_CSS = /* css */ `
   }
 
   html.sigaa-level1-active #container {
-    max-width: 1240px !important;
+    max-width: min(1240px, 100%) !important;
+    width: 100% !important;
+    min-width: 0 !important;
     margin: 0 auto !important;
-    padding: 0 var(--sg-s-6) 64px !important;
+    padding: 0 clamp(12px, 3vw, 24px) 64px !important;
+    box-sizing: border-box !important;
     background: none !important;
     background-color: transparent !important;
     background-image: none !important;
@@ -189,6 +192,8 @@ export const LEVEL1_CHROME_CSS = /* css */ `
   html.sigaa-level1-active #info-usuario {
     order: 1 !important;
     flex: 1 1 260px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
     position: static !important;
     float: none !important;
     width: auto !important;
@@ -232,7 +237,11 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     background-image: none !important;
     border: 1px solid var(--sg-border-subtle) !important;
     border-radius: var(--sg-radius-md) !important;
-    padding: var(--sg-s-6) !important;
+    padding: clamp(14px, 3vw, 24px) !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    box-sizing: border-box !important;
     box-shadow: none !important;
   }
 
@@ -240,17 +249,21 @@ export const LEVEL1_CHROME_CSS = /* css */ `
   html.sigaa-level1-active #conteudo-principal:not(:has(#conteudo)),
   html.sigaa-level1-active:not(.sigaa-l1-report) body > form:not(:empty),
   html.sigaa-level1-active:not(.sigaa-l1-report) body > table:not(.rich-mp-content-table) {
-    max-width: 1240px !important;
+    max-width: min(1240px, 100%) !important;
     margin: var(--sg-s-6) auto !important;
   }
 
-  html.sigaa-level1-active :is(#conteudo, #corpo, #conteudo-principal) > h2 {
+  html.sigaa-level1-active :is(#conteudo, #corpo, #conteudo-principal) > h2,
+  html.sigaa-level1-active #conteudo > form > h2 {
     font-size: var(--sg-fs-xl) !important;
     font-weight: 600 !important;
     font-variant: normal !important;
     color: var(--sg-text-primary) !important;
     margin: 0 0 var(--sg-s-4) !important;
+    margin-left: 0 !important;
     padding: 0 !important;
+    padding-left: 0 !important;
+    text-indent: 0 !important;
     border: 0 !important;
     background: none !important;
     background-color: transparent !important;
@@ -268,13 +281,40 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     text-indent: 0 !important;
   }
 
-  html.sigaa-level1-active :is(nav.breadcrumb, #conteudo nav.breadcrumb, #conteudo .breadcrumb, #conteudo #breadcrumb, .migalha) {
+  html.sigaa-level1-active :is(nav.breadcrumb, #conteudo nav.breadcrumb, #conteudo > .breadcrumb, #conteudo > div.breadcrumb, #conteudo > span.breadcrumb, #conteudo .breadcrumb, #conteudo #breadcrumb, .migalha) {
     font-size: var(--sg-fs-sm) !important;
     color: var(--sg-text-muted) !important;
+    background: none !important;
     background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    margin: 0 0 var(--sg-s-3) !important;
+    margin-left: 0 !important;
+    padding: 0 !important;
+    padding-left: 0 !important;
+    text-indent: 0 !important;
+    position: static !important;
+    left: auto !important;
+  }
+
+  html.sigaa-level1-active #conteudo > span.breadcrumb {
+    display: block !important;
+  }
+
+  html.sigaa-level1-active #conteudo > h2,
+  html.sigaa-level1-active #conteudo > .breadcrumb,
+  html.sigaa-level1-active #conteudo > div.breadcrumb,
+  html.sigaa-level1-active #conteudo > span.breadcrumb,
+  html.sigaa-level1-active #conteudo > :first-child:not(ul):not(.erros):not(.warning):not(.info):not(.sucesso):not(.success):not(.erro):not(.aviso):not(.observacao):not(.caixa-ajuda):not(.msgErro):not(.rich-messages) {
     margin-left: 0 !important;
     padding-left: 0 !important;
     text-indent: 0 !important;
+  }
+
+  html.sigaa-level1-active :is(nav.breadcrumb, #conteudo .breadcrumb, #conteudo #breadcrumb, .migalha) :is(ul, ol) {
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
   }
 
   html.sigaa-level1-active .descricaoOperacao {

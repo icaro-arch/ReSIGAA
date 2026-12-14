@@ -49,6 +49,7 @@ export const LEVEL1_OVERLAYS_CSS = /* css */ `
   html.sigaa-level1-active #cboxContent,
   html.sigaa-level1-active #cboxLoadedContent {
     background-color: var(--sg-bg-surface) !important;
+    color: var(--sg-text-primary) !important;
   }
 
   html.sigaa-level1-active #cboxTitle {

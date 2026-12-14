@@ -129,6 +129,33 @@ describe('Camada Universal Nível 1 — Primitivos, Tokens e Segurança JSF', ()
     expect(GLOBAL_CSS).not.toContain('opacity: 0.7 !important');
   });
 
+  it('garante contenção de cabeçalho de relatório, fluidez móvel e botões monocromáticos', () => {
+    // Contenção do logo e cabeçalhos de tabela de relatório
+    expect(GLOBAL_CSS).toContain('#relatorio-cabecalho img');
+    expect(GLOBAL_CSS).toMatch(/#relatorio-cabecalho img[\s\S]*?max-width:\s*100%\s*!important/);
+    expect(GLOBAL_CSS).toMatch(/#relatorio-cabecalho img[\s\S]*?height:\s*auto\s*!important/);
+    expect(GLOBAL_CSS).toMatch(/#relatorio-cabecalho img[\s\S]*?box-sizing:\s*border-box\s*!important/);
+    expect(GLOBAL_CSS).toContain('#relatorio-container thead th');
+    expect(GLOBAL_CSS).toMatch(/table\.tabelaRelatorio th[\s\S]*?background-color:\s*var\(--sg-bg-surface-low\)\s*!important/);
+    expect(GLOBAL_CSS).toMatch(/table\.tabelaRelatorio th[\s\S]*?color:\s*var\(--sg-text-primary\)\s*!important/);
+
+    // Fluidez em viewports estreitos (390px) e alinhamento de breadcrumb
+    expect(GLOBAL_CSS).toContain('padding: 0 clamp(12px, 3vw, 24px) 64px !important');
+    expect(GLOBAL_CSS).toContain('max-width: min(1240px, 100%) !important');
+    expect(GLOBAL_CSS).toMatch(/#conteudo[\s\S]*?overflow-x:\s*auto\s*!important/);
+    expect(GLOBAL_CSS).toContain('padding: clamp(14px, 3vw, 24px) !important');
+    expect(GLOBAL_CSS).toMatch(/:is\(input, select, textarea\)\s*\{[^}]*max-width:\s*100%\s*!important/);
+    expect(GLOBAL_CSS).toMatch(/#menu-dropdown\s*\{[^}]*flex-wrap:\s*wrap\s*!important/);
+    expect(GLOBAL_CSS).toContain('#conteudo > .breadcrumb');
+    expect(GLOBAL_CSS).toContain('#conteudo > div.breadcrumb');
+    expect(GLOBAL_CSS).toContain('#conteudo > span.breadcrumb');
+    expect(GLOBAL_CSS).toContain('#conteudo > :first-child');
+
+    // Estilização monocromática de botões primários e secundários via tokens --sg-*
+    expect(GLOBAL_CSS).toMatch(/background-color:\s*var\(--sg-bg-elevated\)\s*!important[\s\S]*?border:\s*1px solid var\(--sg-border-field\)\s*!important/);
+    expect(GLOBAL_CSS).toMatch(/background-color:\s*var\(--sg-accent\)\s*!important;\s*color:\s*var\(--sg-on-accent\)\s*!important/);
+  });
+
   it('não contém cores hex/rgb literais nem padrões decorativos banidos em LEVEL1_SCREEN_SECTIONS', () => {
     const bannedPattern = /linear-gradient|radial-gradient|backdrop-filter|background-clip:\s*text/i;
     const literalColorInDecl = /(^|[;\s:])[^;{}]*(#[0-9a-fA-F]{3,8}\b|rgba?\s*\()/i;

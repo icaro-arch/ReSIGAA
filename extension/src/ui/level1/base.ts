@@ -4,6 +4,8 @@ export const LEVEL1_BASE_CSS = /* css */ `
     background-color: var(--sg-bg-app) !important;
     background-image: none !important;
     color: var(--sg-text-primary) !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
   }
 
   html.sigaa-level1-active body {
@@ -114,7 +116,12 @@ export const LEVEL1_BASE_CSS = /* css */ `
     [style*="#eff3fa" i],
     [style*="#c8d5ec" i],
     [style*="#ffffcc" i],
-    [style*="#ffffe0" i]
+    [style*="#ffffe0" i],
+    [style*="#f0f0f0" i],
+    [style*="#f4f4f4" i],
+    [style*="#e8eef7" i],
+    [style*="#d9e3f5" i],
+    [style*="#dbe6f6" i]
   ) {
     background-color: transparent !important;
     background-image: none !important;
@@ -133,6 +140,12 @@ export const LEVEL1_BASE_CSS = /* css */ `
     [style*="color:#333" i],
     [style*="color: #666" i],
     [style*="color:#666" i],
+    [style*="color: #fff" i],
+    [style*="color:#fff" i],
+    [style*="color: white" i],
+    [style*="color:white" i],
+    [style*="rgb(255, 255, 255)" i],
+    [style*="rgb(255,255,255)" i],
     [style*="color: blue" i],
     [style*="color:blue" i],
     [style*="color: navy" i],

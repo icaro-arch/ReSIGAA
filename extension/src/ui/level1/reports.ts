@@ -6,7 +6,11 @@ export const LEVEL1_REPORTS_CSS = /* css */ `
     background-image: none !important;
     border: 1px solid var(--sg-border-subtle) !important;
     border-radius: var(--sg-radius-md) !important;
-    padding: var(--sg-s-6) var(--sg-s-8) !important;
+    padding: clamp(14px, 3vw, 24px) !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    box-sizing: border-box !important;
     color: var(--sg-text-primary) !important;
     box-shadow: none !important;
   }
@@ -20,6 +24,8 @@ export const LEVEL1_REPORTS_CSS = /* css */ `
   }
 
   html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     border-bottom: 1px solid var(--sg-border-subtle) !important;
     padding-bottom: var(--sg-s-4) !important;
     margin-bottom: var(--sg-s-6) !important;
@@ -32,6 +38,13 @@ export const LEVEL1_REPORTS_CSS = /* css */ `
   html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho .dataAtual {
     color: var(--sg-text-muted) !important;
     font-size: var(--sg-fs-xs) !important;
+  }
+
+  html.sigaa-level1-active #relatorio-cabecalho img,
+  html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho img {
+    max-width: 100% !important;
+    height: auto !important;
+    box-sizing: border-box !important;
   }
 
   html.sigaa-level1-active.sigaa-l1-report:not([data-sigaa-theme="light"]) #relatorio-cabecalho img {
@@ -50,12 +63,18 @@ export const LEVEL1_REPORTS_CSS = /* css */ `
     color: var(--sg-text-primary) !important;
   }
 
+  html.sigaa-level1-active #relatorio-container thead th,
+  html.sigaa-level1-active #relatorio-paisagem-container thead th,
   html.sigaa-level1-active.sigaa-l1-report :is(#relatorio-container, #relatorio-paisagem-container, #relatorio) :is(thead, thead tr, thead th, thead td, tr.titulo, tr.titulo > th, tr.titulo > td, tr.header, tr.header > th, tr.header > td, .tabelaRelatorio th, .tabelaRelatorio thead td, table th) {
     background-color: var(--sg-bg-surface-low) !important;
     background-image: none !important;
     color: var(--sg-text-primary) !important;
     border-bottom: 1px solid var(--sg-border-subtle) !important;
     font-weight: 600 !important;
+  }
+
+  html.sigaa-level1-active :is(#relatorio-container thead th, #relatorio-paisagem-container thead th, table.tabelaRelatorio th) :is(span, strong, b, p, div, font) {
+    color: inherit !important;
   }
 
   html.sigaa-level1-active.sigaa-l1-report #relatorio :is(h2, h3) {
