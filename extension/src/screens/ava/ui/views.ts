@@ -6,6 +6,7 @@ import { normalizeSpace } from '@/src/recon/util';
 import { escHtml, ICONS, toTitleCase } from '@/src/ui/design-tokens';
 import type { AvaMaterialItem, AvaModel } from '../parser';
 import { renderBoletimAnalyticsHtml } from './boletim-analytics';
+import { buildParticipantesView, isParticipantesPage, type ParsedParticipantes } from './participantes';
 
 function materialBadge(kind: AvaMaterialItem['kind']): { label: string; cls: string; cta: string } {
   switch (kind) {
@@ -403,7 +404,10 @@ function buildFrequenciaView(conteudo: Element, model?: AvaModel): { html: strin
  * Para subpáginas do AVA (Participantes, Conteúdo, Tarefas, Avaliações, Notícias, Frequência),
  * extrai tabelas e blocos de conteúdo mantendo referência aos links JSF originais.
  */
-export function buildSubpageView(doc: Document, model?: AvaModel): { html: string; boundLinks: HTMLElement[] } {
+export function buildSubpageView(
+  doc: Document,
+  model?: AvaModel,
+): { html: string; boundLinks: HTMLElement[]; participantes?: ParsedParticipantes } {
   const boundLinks: HTMLElement[] = [];
   const conteudo = doc.querySelector('#conteudo');
   if (!conteudo) {
@@ -420,6 +424,11 @@ export function buildSubpageView(doc: Document, model?: AvaModel): { html: strin
     /Total de Faltas:/i.test(conteudo.textContent ?? '')
   ) {
     return buildFrequenciaView(conteudo, model);
+  }
+
+  if (isParticipantesPage(conteudo)) {
+    const { html, parsed } = buildParticipantesView(conteudo);
+    return { html, boundLinks, participantes: parsed };
   }
 
   // Visão dedicada para Visualização de Notícia (ul.form dentro de fieldset)

@@ -17,6 +17,11 @@ import { type AvaMaterialItem, type AvaModel, parseAva } from '../parser';
 import { AVA_CSS } from './styles';
 import { setupBoletimAnalytics } from './boletim-analytics';
 import {
+  isParticipantesPage,
+  type ParsedParticipantes,
+  setupParticipantesInteractions,
+} from './participantes';
+import {
   buildBoletimView,
   buildEmptyTopicsView,
   buildSubpageView,
@@ -42,6 +47,7 @@ export function mountAvaUI(
 
   let centerHtml = '';
   let subpageLinks: HTMLElement[] = [];
+  let participantesParsed: ParsedParticipantes | undefined;
   const subpageTitleText = normalizeSpace(
     doc.querySelector('#conteudo legend, #conteudo caption, #conteudo h2:not(.sr-only), #conteudo h3:not(.sr-only)')
       ?.textContent,
@@ -54,6 +60,12 @@ export function mountAvaUI(
         /mapa\s+de\s+freq[uü][eê]ncias/i.test(subpageTitleText) ||
         /Total de Faltas:/i.test(doc.querySelector('#conteudo')?.textContent ?? '')),
   );
+  const isPartPage = Boolean(
+    !model.boletim &&
+      !model.topicos.length &&
+      !doc.querySelector('#formAva') &&
+      (isParticipantesPage(doc.querySelector('#conteudo')) || /^participantes(\s*\(\d+\))?$/i.test(subpageTitleText)),
+  );
 
   if (model.boletim) {
     centerHtml = buildBoletimView(model);
@@ -65,6 +77,7 @@ export function mountAvaUI(
     const sub = buildSubpageView(doc, model);
     centerHtml = sub.html;
     subpageLinks = sub.boundLinks;
+    participantesParsed = sub.participantes;
   }
 
   const hasLeft = model.menuGroups.length > 0;
@@ -143,7 +156,8 @@ export function mountAvaUI(
                               const idx = allMenuItems.indexOf(it);
                               const isPrincipal = idx === 0 && model.topicos.length > 0 && !model.boletim;
                               const isFreqItem = isFreqPage && /^frequ[eê]ncias?$/i.test(it.label.trim());
-                              const isActiveItem = isPrincipal || isFreqItem;
+                              const isPartItem = isPartPage && /^participantes$/i.test(it.label.trim());
+                              const isActiveItem = isPrincipal || isFreqItem || isPartItem;
                               return `
                                 <button type="button" class="nav-item ${isActiveItem ? 'is-active' : ''}" data-ava-menu="${idx}" style="${isActiveItem ? 'padding-left:0.72rem;' : ''}">
                                   <span>${escHtml(it.label)}</span>
@@ -407,6 +421,10 @@ export function mountAvaUI(
 
   if (model.boletim) {
     setupBoletimAnalytics(shadow, model);
+  }
+
+  if (participantesParsed) {
+    setupParticipantesInteractions(doc, shadow, participantesParsed);
   }
 
   // Deep-link automático para Visualização de Notícia quando disparado pelo card do Portal

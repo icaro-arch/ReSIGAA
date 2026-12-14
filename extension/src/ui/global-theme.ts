@@ -28,9 +28,15 @@ const CLOAK_CSS = /* css */ `
 
   /* Quando o Nível 3 (Shadow DOM) está ativo, oculta todos os containers legados
      (inclusive panes com visibility:visible injetados pelo jQuery UI Layout no AVA),
-     mantendo os elementos vivos no DOM para que .click() e .submit() funcionem 100%. */
-  html.sigaa-level3-active body > *:not(#sigaa-modern-root):not(#sigaa-control-pill):not(#colorbox):not(#cboxOverlay) {
+     mantendo os elementos vivos no DOM para que .click() e .submit() funcionem 100%,
+     e liberando apenas janelas de mensagem ativas do ExtJS (#mensagem.x-window). */
+  html.sigaa-level3-active body > *:not(#sigaa-modern-root):not(#sigaa-control-pill):not(#colorbox):not(#cboxOverlay):not(#mensagem.x-window):not(.x-window):not(.x-shadow):not(.x-window-proxy):not(.ext-el-mask):not(.x-mask) {
     display: none !important;
+  }
+
+  html.sigaa-level3-active #mensagem.x-window {
+    background: ${THEME_TOKENS.light['bg-surface']} !important;
+    color: ${THEME_TOKENS.light['text-primary']} !important;
   }
 
   html.sigaa-level3-active,
