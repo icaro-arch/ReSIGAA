@@ -10,6 +10,7 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     margin: 0 auto !important;
     padding: 0 clamp(12px, 3vw, 24px) 64px !important;
     box-sizing: border-box !important;
+    overflow-x: hidden !important;
     background: none !important;
     background-color: transparent !important;
     background-image: none !important;
@@ -51,6 +52,9 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     border-bottom: 1px solid var(--sg-border) !important;
     margin-bottom: var(--sg-s-6) !important;
     height: auto !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
   }
 
   html.sigaa-level1-active #info-sistema {
@@ -61,6 +65,15 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     padding: var(--sg-s-2) 0 !important;
     border-bottom: 1px solid var(--sg-border) !important;
     height: auto !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html.sigaa-level1-active #info-sistema :is(h1, h3, span, a) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important;
   }
 
   html.sigaa-level1-active #info-sistema h1 {
@@ -238,6 +251,7 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     border: 1px solid var(--sg-border-subtle) !important;
     border-radius: var(--sg-radius-md) !important;
     padding: clamp(14px, 3vw, 24px) !important;
+    width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
     overflow-x: auto !important;

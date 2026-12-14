@@ -6,6 +6,7 @@ export const LEVEL1_BASE_CSS = /* css */ `
     color: var(--sg-text-primary) !important;
     max-width: 100% !important;
     min-width: 0 !important;
+    overflow-x: hidden !important;
   }
 
   html.sigaa-level1-active body {
@@ -173,10 +174,24 @@ export const LEVEL1_BASE_CSS = /* css */ `
     font[color="red" i],
     font[color="#ff0000" i],
     font[color="#f00" i],
+    font[color="#990000" i],
+    font[color="#900" i],
+    font[color="#aa0000" i],
+    font[color="#a00" i],
+    font[color="#cc0000" i],
+    font[color="#c00" i],
     [style*="color: red" i],
     [style*="color:red" i],
     [style*="color: #ff0000" i],
-    [style*="color:#ff0000" i]
+    [style*="color:#ff0000" i],
+    [style*="color: #990000" i],
+    [style*="color:#990000" i],
+    [style*="color: #900" i],
+    [style*="color:#900" i],
+    [style*="color: #aa0000" i],
+    [style*="color:#aa0000" i],
+    [style*="color: #cc0000" i],
+    [style*="color:#cc0000" i]
   ) {
     color: var(--sg-danger) !important;
   }

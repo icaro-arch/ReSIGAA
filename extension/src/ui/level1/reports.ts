@@ -24,11 +24,37 @@ export const LEVEL1_REPORTS_CSS = /* css */ `
   }
 
   html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
     max-width: 100% !important;
+    height: auto !important;
     box-sizing: border-box !important;
     border-bottom: 1px solid var(--sg-border-subtle) !important;
     padding-bottom: var(--sg-s-4) !important;
     margin-bottom: var(--sg-s-6) !important;
+  }
+
+  html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho :is(#ufrn, #texto, #sinfo) {
+    position: static !important;
+    float: none !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho :is(#ufrn, #sinfo) {
+    flex: 0 0 auto !important;
+  }
+
+  html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho #texto {
+    flex: 1 1 240px !important;
+    min-width: 0 !important;
+    text-align: center !important;
   }
 
   html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho :is(#ufrn, #sinfo, #texto, h1, h2, h3, h4, p, td, th, span) {
@@ -91,6 +117,60 @@ export const LEVEL1_REPORTS_CSS = /* css */ `
   html.sigaa-level1-active.sigaa-l1-report #relatorio :is(p, .observacao, .aviso) {
     font-size: var(--sg-fs-sm) !important;
     line-height: 1.5 !important;
+  }
+
+  html.sigaa-level1-active.sigaa-l1-report :is(#relatorio-container, #relatorio-paisagem-container, #relatorio, #relatorio-rodape) :is(
+    font[color],
+    [style*="color: red" i],
+    [style*="color:red" i],
+    [style*="color: darkred" i],
+    [style*="color:darkred" i],
+    [style*="color: firebrick" i],
+    [style*="color:firebrick" i],
+    [style*="color: crimson" i],
+    [style*="color:crimson" i],
+    [style*="color: #800" i],
+    [style*="color:#800" i],
+    [style*="color: #800000" i],
+    [style*="color:#800000" i],
+    [style*="color: #8b0000" i],
+    [style*="color:#8b0000" i],
+    [style*="color: #900" i],
+    [style*="color:#900" i],
+    [style*="color: #990000" i],
+    [style*="color:#990000" i],
+    [style*="color: #a00" i],
+    [style*="color:#a00" i],
+    [style*="color: #aa0000" i],
+    [style*="color:#aa0000" i],
+    [style*="color: #b00" i],
+    [style*="color:#b00" i],
+    [style*="color: #b22222" i],
+    [style*="color:#b22222" i],
+    [style*="color: #c00" i],
+    [style*="color:#c00" i],
+    [style*="color: #cc0000" i],
+    [style*="color:#cc0000" i],
+    [style*="color: #d90000" i],
+    [style*="color:#d90000" i],
+    [style*="color: #ff0000" i],
+    [style*="color:#ff0000" i],
+    [style*="color: rgb(139" i],
+    [style*="color:rgb(139" i],
+    [style*="color: rgb(153" i],
+    [style*="color:rgb(153" i],
+    [style*="color: rgb(170" i],
+    [style*="color:rgb(170" i],
+    [style*="color: rgb(204" i],
+    [style*="color:rgb(204" i],
+    [style*="color: rgb(255, 0, 0)" i],
+    [style*="color:rgb(255,0,0)" i]
+  ) {
+    color: var(--sg-danger) !important;
+  }
+
+  html.sigaa-level1-active.sigaa-l1-report :is(#relatorio-container, #relatorio-paisagem-container, #relatorio, #relatorio-rodape) a {
+    color: var(--sg-link) !important;
   }
 
   html.sigaa-level1-active.sigaa-l1-report #relatorio-rodape {

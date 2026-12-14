@@ -109,7 +109,7 @@ export const LEVEL1_TABLES_CSS = /* css */ `
   }
 
   html.sigaa-level1-active .infoAltRem img {
-    background-color: var(--sg-bg-surface-low) !important;
+    background-color: var(--sg-bg-elevated) !important;
     border: 1px solid var(--sg-border) !important;
     padding: 2px !important;
     border-radius: var(--sg-radius-xs) !important;
@@ -124,7 +124,7 @@ export const LEVEL1_TABLES_CSS = /* css */ `
     .ThemeOfficeMenu img,
     .ThemeOfficeSubMenu img
   ) {
-    background-color: color-mix(in srgb, var(--sg-text-primary) 80%, transparent) !important;
+    background-color: var(--sg-bg-elevated) !important;
     border: 1px solid var(--sg-border) !important;
     padding: 2px !important;
     border-radius: var(--sg-radius-xs) !important;
