@@ -6,6 +6,19 @@ export interface SigaaFeedbackMessage {
   text: string;
 }
 
+export const DISMISSED_MESSAGES_SESSION_KEY = 'sigaa_dismissed_feedback_v1';
+const LAST_ACTION_SESSION_KEY = 'sigaa_last_feedback_action_v1';
+
+interface DismissedMessageMeta {
+  sourceAction: string;
+  dismissedAt: number;
+}
+
+let fallbackDismissedMap: Record<string, DismissedMessageMeta> = {};
+let fallbackLastAction = '';
+let bridgeDispatchDepth = 0;
+const installedDocs = new WeakSet<Document>();
+
 const SEVERITY_ORDER: Record<SigaaMessageSeverity, number> = {
   error: 0,
   warning: 1,
@@ -237,4 +250,258 @@ export function observeSigaaMessages(
     if (timer) clearTimeout(timer);
     observer.disconnect();
   };
+}
+
+function getSessionStorage(): Storage | null {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) return window.sessionStorage;
+    if (typeof sessionStorage !== 'undefined') return sessionStorage;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+function readDismissedMap(): Record<string, DismissedMessageMeta> {
+  const store = getSessionStorage();
+  if (!store) return { ...fallbackDismissedMap };
+  try {
+    const raw = store.getItem(DISMISSED_MESSAGES_SESSION_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, DismissedMessageMeta> = {};
+    for (const [id, meta] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!id) continue;
+      if (meta && typeof meta === 'object' && !Array.isArray(meta)) {
+        const rec = meta as Record<string, unknown>;
+        out[id] = {
+          sourceAction: typeof rec.sourceAction === 'string' ? rec.sourceAction : '',
+          dismissedAt: typeof rec.dismissedAt === 'number' ? rec.dismissedAt : 0,
+        };
+      } else {
+        out[id] = { sourceAction: '', dismissedAt: 0 };
+      }
+    }
+    fallbackDismissedMap = out;
+    return out;
+  } catch {
+    return { ...fallbackDismissedMap };
+  }
+}
+
+function writeDismissedMap(map: Record<string, DismissedMessageMeta>): void {
+  fallbackDismissedMap = { ...map };
+  const store = getSessionStorage();
+  if (!store) return;
+  try {
+    if (Object.keys(map).length === 0) {
+      store.removeItem(DISMISSED_MESSAGES_SESSION_KEY);
+    } else {
+      store.setItem(DISMISSED_MESSAGES_SESSION_KEY, JSON.stringify(map));
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+function getLastActionKey(): string {
+  const store = getSessionStorage();
+  if (!store) return fallbackLastAction;
+  try {
+    return store.getItem(LAST_ACTION_SESSION_KEY) ?? fallbackLastAction;
+  } catch {
+    return fallbackLastAction;
+  }
+}
+
+function setLastActionKey(actionKey: string): void {
+  fallbackLastAction = actionKey;
+  const store = getSessionStorage();
+  if (!store) return;
+  try {
+    if (!actionKey) store.removeItem(LAST_ACTION_SESSION_KEY);
+    else store.setItem(LAST_ACTION_SESSION_KEY, actionKey);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function normalizeActionKey(raw?: string | null): string {
+  return (raw ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/^abrindo\s+/, '')
+    .replace(/(\.\.\.|…)+$/g, '')
+    .trim();
+}
+
+export function isReturnToPortalAction(el?: Element | null, label?: string): boolean {
+  const href = el?.getAttribute('href') ?? '';
+  const onclick = el?.getAttribute('onclick') ?? '';
+  const actionAttr = el?.getAttribute('action') ?? '';
+  if (/verPortalDiscente|portais\/discente\/discente\.jsf|portalDiscente/i.test(`${href} ${onclick} ${actionAttr}`)) {
+    return true;
+  }
+  const normLabel = normalizeActionKey(label);
+  const normText = normalizeActionKey(el?.textContent);
+  const returnPattern = /^(voltar ao portal|voltando ao portal|portal do discente|menu discente|inicio)$/;
+  return returnPattern.test(normLabel) || returnPattern.test(normText);
+}
+
+export function isPassiveNavigationAction(el?: Element | null, label?: string): boolean {
+  if (isReturnToPortalAction(el, label)) return true;
+  const href = el?.getAttribute('href') ?? '';
+  const onclick = el?.getAttribute('onclick') ?? '';
+  const normLabel = normalizeActionKey(label);
+  const normText = normalizeActionKey(el?.textContent);
+  if (normLabel.startsWith('turma virtual') || Boolean(el?.closest('#turmas-portal form'))) {
+    return true;
+  }
+  if (
+    /verMenuPrincipal/i.test(`${href} ${onclick}`) ||
+    /^(modulos|menu principal)$/.test(normLabel) ||
+    /^(modulos|menu principal)$/.test(normText)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function loadDismissedSigaaMessages(): Set<string> {
+  return new Set(Object.keys(readDismissedMap()));
+}
+
+export function dismissSigaaMessages(ids: Iterable<string>): Set<string> {
+  const map = readDismissedMap();
+  const sourceAction = getLastActionKey();
+  const dismissedAt = Date.now();
+  for (const id of ids) {
+    if (!id) continue;
+    map[id] = { sourceAction, dismissedAt };
+  }
+  writeDismissedMap(map);
+  return new Set(Object.keys(map));
+}
+
+export function clearDismissedSigaaMessages(): void {
+  writeDismissedMap({});
+}
+
+export function beginBridgeDispatch(): void {
+  bridgeDispatchDepth += 1;
+}
+
+export function endBridgeDispatch(): void {
+  bridgeDispatchDepth = Math.max(0, bridgeDispatchDepth - 1);
+}
+
+export function runWithBridgeDispatch<T>(fn: () => T): T {
+  beginBridgeDispatch();
+  try {
+    return fn();
+  } finally {
+    endBridgeDispatch();
+  }
+}
+
+export function recordIntentionalSigaaAction(
+  doc: Document | null | undefined,
+  options: { el?: Element | null; label?: string; isFormSubmit?: boolean; forceClear?: boolean } = {},
+): void {
+  if (!options.isFormSubmit && isPassiveNavigationAction(options.el, options.label)) {
+    return;
+  }
+
+  const actionKey = normalizeActionKey(options.label || options.el?.textContent || '');
+  if (actionKey) {
+    setLastActionKey(actionKey);
+  }
+
+  if (options.isFormSubmit || options.forceClear) {
+    clearDismissedSigaaMessages();
+    return;
+  }
+
+  const dismissedMap = readDismissedMap();
+  const entries = Object.entries(dismissedMap);
+  if (entries.length === 0) return;
+
+  const activeDomIds = new Set(doc ? extractSigaaMessages(doc).map((m) => m.id) : []);
+  const remaining: Record<string, DismissedMessageMeta> = {};
+
+  for (const [id, meta] of entries) {
+    const sameActionRetriggered = Boolean(actionKey) && meta.sourceAction === actionKey;
+    const stillInDom = activeDomIds.has(id);
+    if (!meta.sourceAction || sameActionRetriggered || !stillInDom) {
+      continue;
+    }
+    remaining[id] = meta;
+  }
+
+  writeDismissedMap(remaining);
+}
+
+/**
+ * Monitora cliques e submissões legadas para limpar a trava de mensagens dispensadas
+ * ao executar novas ações intencionais (preservando ao apenas voltar ao Portal do Discente).
+ */
+export function installDismissedResetListeners(doc: Document): void {
+  if (installedDocs.has(doc)) return;
+  installedDocs.add(doc);
+
+  doc.addEventListener(
+    'submit',
+    (e) => {
+      const form = e.target;
+      if (!(form instanceof Element)) return;
+      if (form.closest('#sigaa-modern-root, #sigaa-control-pill, #turmas-portal')) return;
+      const actionAttr = form.getAttribute('action') ?? '';
+      if (/verPortalDiscente/i.test(actionAttr)) return;
+      recordIntentionalSigaaAction(doc, { el: form, isFormSubmit: true });
+    },
+    true,
+  );
+
+  doc.addEventListener(
+    'click',
+    (e) => {
+      if (bridgeDispatchDepth > 0) return;
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+
+      if (target.closest('#fechar-painel-erros')) {
+        dismissSigaaMessages(extractSigaaMessages(doc).map((m) => m.id));
+        return;
+      }
+
+      if (target.closest('#sigaa-modern-root, #sigaa-control-pill, #painel-erros')) return;
+
+      const actionable = target.closest(
+        'a[href], a[onclick], input[type="submit"], button[type="submit"], td.ThemeOfficeMenuItemText',
+      );
+      if (!actionable) return;
+
+      const href = actionable.getAttribute('href') ?? '';
+      const targetAttr = actionable.getAttribute('target') ?? '';
+      const onclick = actionable.getAttribute('onclick') ?? '';
+      if (targetAttr === '_blank' || onclick.includes("'_blank'") || onclick.includes('window.open')) {
+        return;
+      }
+      if ((href === '#' || /^javascript:\s*\/\/\s*nop/i.test(href)) && !onclick) {
+        return;
+      }
+
+      const isSubmitControl = actionable.matches('input[type="submit"], button[type="submit"]');
+      const label =
+        actionable.getAttribute('value') ||
+        actionable.textContent ||
+        actionable.getAttribute('title') ||
+        '';
+      recordIntentionalSigaaAction(doc, { el: actionable, label, isFormSubmit: isSubmitControl });
+    },
+    true,
+  );
 }

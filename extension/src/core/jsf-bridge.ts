@@ -3,6 +3,10 @@
  * do javax.faces.ViewState, sessões POST e chamadas jsfcljs / A4J.AJAX.Submit.
  */
 import { normalizeSpace } from '@/src/recon/util';
+import {
+  recordIntentionalSigaaAction,
+  runWithBridgeDispatch,
+} from '@/src/core/sigaa-messages';
 
 let busy = false;
 let busyTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -34,11 +38,21 @@ export function triggerClick(el: Element | null | undefined, label?: string): bo
   const targetAttr = htmlEl.getAttribute('target');
   const onclick = htmlEl.getAttribute('onclick') ?? '';
   const opensNewTab = targetAttr === '_blank' || onclick.includes("'_blank'") || onclick.includes('window.open');
+  const resolvedLabel = label ?? (normalizeSpace(htmlEl.textContent) || 'Carregando...');
 
   if (!opensNewTab) {
-    setBusy(true, label ?? (normalizeSpace(htmlEl.textContent) || 'Carregando...'));
+    const isFormSubmit = typeof htmlEl.matches === 'function'
+      && htmlEl.matches('input[type="submit"], button[type="submit"], form');
+    recordIntentionalSigaaAction(htmlEl.ownerDocument, {
+      el: htmlEl,
+      label: resolvedLabel,
+      isFormSubmit,
+    });
+    setBusy(true, resolvedLabel);
   }
-  htmlEl.click();
+  runWithBridgeDispatch(() => {
+    htmlEl.click();
+  });
   if (opensNewTab) {
     setBusy(false);
   }
@@ -77,7 +91,9 @@ export function switchAvaTurma(doc: Document, idTurma: string): boolean {
   if (!radio) return false;
   setBusy(true, 'Trocando de turma...');
   radio.checked = true;
-  radio.click();
+  runWithBridgeDispatch(() => {
+    radio.click();
+  });
   // Caso o handler JS da página não submeta automaticamente no click sintético, força submit do formTurma.
   setTimeout(() => {
     const form = radio.closest('form') as HTMLFormElement | null;

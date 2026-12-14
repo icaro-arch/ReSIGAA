@@ -6,6 +6,7 @@
 import { type DetectedScreen, detectScreen } from '@/src/core/detector';
 import { onBridgeStateChange } from '@/src/core/jsf-bridge';
 import { enhanceLevel1ScheduleCodes } from '@/src/core/schedule-decoder';
+import { installDismissedResetListeners } from '@/src/core/sigaa-messages';
 import { saveSettings } from '@/src/recon/settings';
 import type { ReconSettings } from '@/src/recon/types';
 import { mountAvaUI } from '@/src/screens/ava/ui';
@@ -47,6 +48,7 @@ export function syncLocalCache(uiEnabled: boolean, theme: 'dark' | 'light') {
 
 export function mountModernExperience(doc: Document, initialSettings: Pick<ReconSettings, 'uiEnabled' | 'theme'>) {
   ensureGlobalStyles(doc);
+  installDismissedResetListeners(doc);
 
   let uiEnabled = initialSettings.uiEnabled ?? true;
   let theme: 'dark' | 'light' = initialSettings.theme ?? 'dark';
@@ -71,7 +73,6 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
     doc.body.appendChild(pillHost);
   }
   const pillShadow = pillHost.shadowRoot ?? pillHost.attachShadow({ mode: 'open' });
-  const dismissedFeedbackIds = new Set<string>();
 
   function clearFeedbackBanner() {
     feedbackCleanupByDoc.get(doc)?.();
@@ -145,7 +146,7 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
     if (screen.id !== 'login' && screen.id !== 'progresso') {
       feedbackCleanupByDoc.set(
         doc,
-        mountLevel3FeedbackBanner(doc, shadow, dismissedFeedbackIds),
+        mountLevel3FeedbackBanner(doc, shadow),
       );
     }
   }

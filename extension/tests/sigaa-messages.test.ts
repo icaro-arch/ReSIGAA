@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/src/recon/settings', () => ({
   saveSettings: vi.fn().mockResolvedValue(undefined),
@@ -8,10 +8,14 @@ vi.mock('@/src/recon/settings', () => ({
 
 import {
   cleanSigaaMessageText,
+  clearDismissedSigaaMessages,
+  DISMISSED_MESSAGES_SESSION_KEY,
+  dismissSigaaMessages,
   extractSigaaMessages,
+  loadDismissedSigaaMessages,
   observeSigaaMessages,
 } from '../src/core/sigaa-messages';
-import { resetBridgeState } from '../src/core/jsf-bridge';
+import { openTurmaVirtual, resetBridgeState, triggerClick, triggerPortalMenu } from '../src/core/jsf-bridge';
 import { mountModernExperience } from '../src/ui/orchestrator';
 
 const REAL_PAINEL_ERROR = `
@@ -36,13 +40,21 @@ const REAL_PAINEL_ERROR = `
 `;
 
 describe('Mensagens Nativas SIGAA — Extrator, MutationObserver e Banner Unificado', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    clearDismissedSigaaMessages();
+  });
+
   afterEach(() => {
     document.head.innerHTML = '';
     document.body.innerHTML = '';
     document.documentElement.className = '';
     document.documentElement.removeAttribute('data-sigaa-theme');
     localStorage.clear();
+    sessionStorage.clear();
+    clearDismissedSigaaMessages();
     resetBridgeState();
+    delete (Array.prototype as unknown as { toJSON?: unknown }).toJSON;
     vi.restoreAllMocks();
   });
 
@@ -159,4 +171,105 @@ describe('Mensagens Nativas SIGAA — Extrator, MutationObserver e Banner Unific
       });
     },
   );
+
+  it.runIf(HAS_PORTAL_FIXTURE)(
+    'persiste mensagem dispensada em sessionStorage ao voltar ao Portal e limpa ao reacionar opção ou submeter form',
+    () => {
+      const html = readFileSync(PORTAL_FIXTURE, 'utf-8');
+      const loadPortalWithAlert = () => {
+        document.documentElement.innerHTML = html
+          .replace(/^[\s\S]*?<html[^>]*>/i, '')
+          .replace(/<\/html>\s*$/i, '');
+        const conteudo = document.getElementById('conteudo') ?? document.body;
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = `
+          <div id="painel-erros">
+            <ul class="erros"><li>Não existe resultado vinculado.</li></ul>
+          </div>
+        `;
+        conteudo.prepend(wrapper.firstElementChild!);
+
+        // Elementos legados auxiliares para testar ações sem perda de navegação no Happy-DOM
+        const aux = document.createElement('div');
+        aux.innerHTML = `
+          <a id="test-menu-res" href="#menu-res" onclick="return false;">Resultado do Exame</a>
+          <a id="test-menu-pai" href="#menu-pai" onclick="return false;">Portal da Avaliação Institucional</a>
+          <a id="test-voltar-portal" href="/sigaa/verPortalDiscente.do" onclick="return false;">Portal do Discente</a>
+          <form id="test-form-acao" action="/sigaa/ensino/busca.jsf" onsubmit="return false;">
+            <button type="submit">Buscar</button>
+          </form>
+        `;
+        document.body.appendChild(aux);
+        mountModernExperience(document, { uiEnabled: true, theme: 'dark' });
+        return document.getElementById('sigaa-modern-root')!.shadowRoot!;
+      };
+
+      // 1. Dispara "Resultado do Exame" -> monta Portal com alerta -> fecha no X
+      const shadow0 = loadPortalWithAlert();
+      const menuRes0 = document.getElementById('test-menu-res')!;
+      triggerPortalMenu(document, menuRes0, 'Resultado do Exame');
+
+      const slot0 = shadow0.getElementById('sigaa-feedback-banner-slot')!;
+      expect(slot0.hidden).toBe(false);
+      slot0.querySelector<HTMLButtonElement>('[data-dismiss-feedback]')!.click();
+      expect(slot0.hidden).toBe(true);
+      expect(loadDismissedSigaaMessages().size).toBe(1);
+      expect(sessionStorage.getItem(DISMISSED_MESSAGES_SESSION_KEY)).toBeTruthy();
+
+      // 2. Navega para outra opção ("Portal da Avaliação Institucional") com o mesmo #painel-erros ainda no DOM
+      const menuPai = document.getElementById('test-menu-pai')!;
+      triggerPortalMenu(document, menuPai, 'Portal da Avaliação Institucional');
+      expect(loadDismissedSigaaMessages().size).toBe(1);
+
+      // 3. Volta ao Portal do Discente (verPortalDiscente.do) e Turma Virtual -> trava permanece
+      const voltarLink = document.getElementById('test-voltar-portal')!;
+      triggerClick(voltarLink, 'Portal do Discente');
+      resetBridgeState();
+      const firstIdTurma = document.querySelector<HTMLInputElement>('#turmas-portal form input[name="idTurma"]')?.value;
+      if (firstIdTurma) {
+        openTurmaVirtual(document, firstIdTurma);
+        resetBridgeState();
+      }
+      expect(loadDismissedSigaaMessages().size).toBe(1);
+
+      // 4. Simula novo carregamento completo do Portal com o SIGAA reenviando a mesma mensagem -> continua oculto
+      const shadow1 = loadPortalWithAlert();
+      const slot1 = shadow1.getElementById('sigaa-feedback-banner-slot')!;
+      expect(slot1.hidden).toBe(true);
+      expect(slot1.textContent ?? '').not.toContain('Não existe resultado vinculado.');
+
+      // 5. Usuário clica de propósito em "Resultado do Exame" novamente -> limpa a trava e volta a exibir
+      const menuRes1 = document.getElementById('test-menu-res')!;
+      triggerPortalMenu(document, menuRes1, 'Resultado do Exame');
+      expect(loadDismissedSigaaMessages().size).toBe(0);
+
+      const shadow2 = loadPortalWithAlert();
+      const slot2 = shadow2.getElementById('sigaa-feedback-banner-slot')!;
+      expect(slot2.hidden).toBe(false);
+      expect(slot2.textContent).toContain('Não existe resultado vinculado.');
+
+      // 6. Fecha de novo e submete um formulário nativo -> trava também é limpa
+      slot2.querySelector<HTMLButtonElement>('[data-dismiss-feedback]')!.click();
+      expect(loadDismissedSigaaMessages().size).toBe(1);
+      const form = document.getElementById('test-form-acao') as HTMLFormElement;
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      expect(loadDismissedSigaaMessages().size).toBe(0);
+    },
+  );
+
+  it('mantém persistência mesmo quando Prototype.js sobrescreve Array.prototype.toJSON', () => {
+    (Array.prototype as unknown as { toJSON: () => string }).toJSON = function toJSONMock() {
+      return JSON.stringify(this);
+    };
+
+    const msgs = extractSigaaMessages(
+      new DOMParser().parseFromString(REAL_PAINEL_ERROR, 'text/html'),
+    );
+    const saved = dismissSigaaMessages(msgs.slice(0, 1).map((m) => m.id));
+    expect(saved.size).toBe(1);
+
+    const loaded = loadDismissedSigaaMessages();
+    expect(loaded.has(msgs[0]!.id)).toBe(true);
+    expect(sessionStorage.getItem(DISMISSED_MESSAGES_SESSION_KEY)).not.toContain('\\"');
+  });
 });

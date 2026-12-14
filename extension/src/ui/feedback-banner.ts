@@ -1,5 +1,7 @@
 import {
+  dismissSigaaMessages,
   extractSigaaMessages,
+  loadDismissedSigaaMessages,
   observeSigaaMessages,
   type SigaaFeedbackMessage,
   type SigaaMessageSeverity,
@@ -238,12 +240,12 @@ function ensureSlot(shadow: ShadowRoot): HTMLElement {
 export function mountLevel3FeedbackBanner(
   doc: Document,
   shadow: ShadowRoot,
-  dismissedIds: Set<string>,
 ): () => void {
   const slot = ensureSlot(shadow);
   let latestMessages = extractSigaaMessages(doc);
 
   const render = () => {
+    const dismissedIds = loadDismissedSigaaMessages();
     const visible = latestMessages.filter((m) => !dismissedIds.has(m.id));
     if (visible.length === 0) {
       slot.hidden = true;
@@ -298,9 +300,8 @@ export function mountLevel3FeedbackBanner(
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const rawIds = btn.getAttribute('data-dismiss-feedback') ?? '';
-        for (const id of rawIds.split(',')) {
-          if (id) dismissedIds.add(id);
-        }
+        const ids = rawIds.split(',').filter(Boolean);
+        dismissSigaaMessages(ids);
         render();
       });
     }
