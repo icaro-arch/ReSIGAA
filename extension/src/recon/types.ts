@@ -101,4 +101,5 @@ export type Message =
   | { type: 'recon:capture-now' }
   | { type: 'recon:queue-updated'; count: number }
   | { type: 'recon:queue-count' }
-  | { type: 'ru:fetch-cardapio'; date: string; campus?: string };
+  | { type: 'ru:fetch-cardapio'; date: string; campus?: string }
+  | { type: 'noticias:fetch-portal'; portal?: string };

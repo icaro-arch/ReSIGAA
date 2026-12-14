@@ -93,6 +93,18 @@ export function renderPortalShell(params: PortalShellParams): string {
               </button>
               <button
                 type="button"
+                class="btn btn-icon topbar-news-btn"
+                id="btn-news-bell"
+                title="Avisos do Portal Discente"
+                aria-label="Avisos do Portal Discente"
+                aria-expanded="false"
+                aria-controls="news-popover"
+              >
+                ${ICONS.bell}
+                <span class="news-unread-dot" id="news-unread-dot" hidden aria-hidden="true"></span>
+              </button>
+              <button
+                type="button"
                 class="btn btn-icon topbar-theme-btn"
                 id="btn-theme"
                 title="Alternar tema claro/escuro"
@@ -144,6 +156,13 @@ export function renderPortalShell(params: PortalShellParams): string {
         </div>
 
         <div class="user-popover-wrap">
+          <div
+            id="news-popover"
+            class="news-popover"
+            hidden
+            role="region"
+            aria-label="Avisos do Portal Discente"
+          ></div>
           <div id="user-popover" class="user-popover" hidden>
             <aside class="passport-card">
               <div class="passport-head">
@@ -471,41 +490,6 @@ export function renderPortalShell(params: PortalShellParams): string {
                     .join('')
                 : `<p style="color:var(--text-muted)">Nenhuma turma matriculada encontrada neste semestre.</p>`
             }
-          </div>
-        </section>
-
-        <!-- 3. BOTTOM SECTION: COORDINATION NOTICEBOARD -->
-        <section class="bottom-split">
-          <div class="card bottom-full">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Mural da Coordenação</h3>
-              </div>
-            </div>
-            <div class="notices-stack">
-              ${
-                model.noticias.length
-                  ? model.noticias
-                      .map(
-                        (n, idx) => `
-                          <div class="notice-card">
-                            <div class="notice-meta">
-                              <span class="notice-tag">Comunicado Oficial</span>
-                              <span>Portal Discente</span>
-                            </div>
-                            <button type="button" class="notice-title" data-news-idx="${idx}">${escHtml(n.titulo)}</button>
-                            ${n.resumo ? `<p class="notice-desc">${escHtml(n.resumo)}</p>` : ''}
-                          </div>
-                        `,
-                      )
-                      .join('')
-                  : `<div class="notice-card"><p class="notice-desc">Nenhum comunicado institucional listado no momento.</p></div>`
-              }
-            </div>
-            <div class="activities-strip">
-              <div class="eyebrow" style="margin-bottom:0.25rem;">Minhas atividades</div>
-              <div>${escHtml(model.atividadesTexto || 'Sem atividades pendentes reportadas.')}</div>
-            </div>
           </div>
         </section>
       </main>

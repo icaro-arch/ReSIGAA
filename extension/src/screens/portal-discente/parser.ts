@@ -3,6 +3,7 @@
  * Extrai dados do estudante, turmas do semestre, grade horária, menu completo e ações rápidas
  * sem depender de IDs voláteis j_id.
  */
+import { DEFAULT_NOTICIAS_PORTAL, sanitizeNoticiasPortal } from '@/src/core/portal-noticias';
 import { normalizeSpace } from '@/src/recon/util';
 
 export type Weekday = 'SEG' | 'TER' | 'QUA' | 'QUI' | 'SEX' | 'SAB';
@@ -66,6 +67,7 @@ export interface PortalDiscenteModel {
   menuCategories: PortalMenuCategory[];
   allMenuItems: PortalMenuItem[];
   noticias: NoticiaPortal[];
+  noticiasPortalToken: string;
   atividadesTexto: string;
   minhaBibliotecaUrl: string;
   actions: {
@@ -232,11 +234,23 @@ function parseNoticias(doc: Document): NoticiaPortal[] {
   return out;
 }
 
+function parseNoticiasPortalToken(doc: Document): string {
+  const scripts = doc.querySelectorAll('#noticias-portal script');
+  for (const s of Array.from(scripts)) {
+    const match = (s.textContent ?? '').match(/\bportal\s*=\s*["']([a-f0-9]{32})["']/i);
+    if (match?.[1]) {
+      return sanitizeNoticiasPortal(match[1]);
+    }
+  }
+  return DEFAULT_NOTICIAS_PORTAL;
+}
+
 export function parsePortalDiscente(doc: Document): PortalDiscenteModel {
   const student = parseStudent(doc);
   const turmas = parseTurmas(doc);
   const { categories: menuCategories, all: allMenuItems } = parseMenu(doc);
   const noticias = parseNoticias(doc);
+  const noticiasPortalToken = parseNoticiasPortalToken(doc);
   const atividadesTexto =
     normalizeSpace(doc.querySelector('#avaliacao-portal p, #avaliacao-portal table')?.textContent) ||
     'Nenhuma atividade próxima cadastrada.';
@@ -255,6 +269,7 @@ export function parsePortalDiscente(doc: Document): PortalDiscenteModel {
     menuCategories,
     allMenuItems,
     noticias,
+    noticiasPortalToken,
     atividadesTexto,
     minhaBibliotecaUrl,
     actions: {

@@ -505,8 +505,9 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     shadow.getElementById('hub-mode-week')!.click();
     expect(shadow.getElementById('hub-body')!.textContent).not.toContain('Monitoria de Física');
 
-    // 3) Matriz Semanal de Horários ocupa largura total sem scrollbar horizontal
-    expect(shadow.querySelector('.bottom-split .card.bottom-full')).toBeTruthy();
+    // 3) Matriz Semanal de Horários ocupa largura total sem scrollbar horizontal (mural antigo de 2018 removido)
+    expect(shadow.querySelector('.bottom-split')).toBeNull();
+    expect(shadow.getElementById('btn-news-bell')).toBeTruthy();
     const cssText = Array.from(shadow.querySelectorAll('style'))
       .map((s) => s.textContent ?? '')
       .join('\n');

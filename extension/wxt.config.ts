@@ -4,9 +4,9 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'SIGAA Modernizado',
     description: 'Modernização visual e ferramentas de produtividade para o SIGAA (UFC) — ReSIGAA.',
-    // Permissão de storage local e consulta somente-leitura ao cardápio público do RU UFC.
+    // Permissão de storage local e consulta somente-leitura (sem sessão) ao RU e notícias públicas UFC.
     permissions: ['storage'],
-    host_permissions: ['https://ufc2012.ufc.br/*'],
+    host_permissions: ['https://ufc2012.ufc.br/*', 'https://si3.ufc.br/admin/public/*'],
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {

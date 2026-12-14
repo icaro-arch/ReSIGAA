@@ -30,6 +30,7 @@ import {
 import { setupAgendaModal } from './agenda-modal';
 import { mountCampusMapModal } from './campus-map-modal';
 import { setupMenuDrawerAndSearch } from './menu-controls';
+import { setupNewsPopover } from './news-popover';
 import { renderRuHubBody } from './ru-view';
 import { renderPortalShell } from './template';
 import { findMenuByKeywords, renderDailyTimeline } from './timeline';
@@ -545,6 +546,7 @@ export function mountPortalDiscenteUI(
     const willOpen = userPopover.hidden;
     if (willOpen) {
       closeOverlays();
+      newsPopover.close();
       userPopover.hidden = false;
       userBtn.setAttribute('aria-expanded', 'true');
     } else {
@@ -554,15 +556,25 @@ export function mountPortalDiscenteUI(
 
   shadow.getElementById('btn-campus-map')?.addEventListener('click', () => {
     closeUserPopover();
+    newsPopover.close();
     closeOverlays();
     campusMap.open();
   });
 
+  const bellBtn = shadow.getElementById('btn-news-bell');
+  const newsPopoverEl = shadow.getElementById('news-popover');
+
   shadow.addEventListener('click', (e) => {
-    if (!userPopover || userPopover.hidden) return;
     const path = e.composedPath();
-    if (!path.includes(userPopover) && e.target !== userBtn && !userBtn?.contains(e.target as Node)) {
-      closeUserPopover();
+    if (userPopover && !userPopover.hidden) {
+      if (!path.includes(userPopover) && e.target !== userBtn && !userBtn?.contains(e.target as Node)) {
+        closeUserPopover();
+      }
+    }
+    if (newsPopover.isOpen() && newsPopoverEl) {
+      if (!path.includes(newsPopoverEl) && e.target !== bellBtn && !bellBtn?.contains(e.target as Node)) {
+        newsPopover.close();
+      }
     }
   });
 
@@ -611,6 +623,7 @@ export function mountPortalDiscenteUI(
   function openGuideModal() {
     if (!guiaModal) return;
     closeUserPopover();
+    newsPopover.close();
     guiaModal.hidden = false;
     updateGuiaScheduleOutput(guiaSchedInput?.value ?? '35M12');
     guiaSchedInput?.focus();
@@ -640,6 +653,13 @@ export function mountPortalDiscenteUI(
     });
   });
 
+  const newsPopover = setupNewsPopover(shadow, model.noticiasPortalToken, {
+    onBeforeOpen: () => {
+      closeUserPopover();
+      closeOverlays();
+    },
+  });
+
   const { closeIfOpen: closeAgendaIfOpen } = setupAgendaModal(shadow, model, colorMap, bindTurmaTriggers);
   const { focusSearch, closeOverlays } = setupMenuDrawerAndSearch(shadow, doc, model, {
     onOpenGuide: openGuideModal,
@@ -649,26 +669,24 @@ export function mountPortalDiscenteUI(
     },
     onOpenCampusMap: () => {
       closeUserPopover();
+      newsPopover.close();
       campusMap.open();
     },
+    onOpenNews: () => {
+      newsPopover.open({ focusSearch: true });
+    },
     onCloseUserPopover: closeUserPopover,
+    onCloseNewsPopover: () => newsPopover.close(),
     minhaBibliotecaUrl: model.minhaBibliotecaUrl,
   });
 
-  // Atalhos rápidos e Notícias
+  // Atalhos rápidos
   shadow.querySelectorAll<HTMLElement>('[data-quick-idx]').forEach((btn) => {
     btn.addEventListener('click', () => {
       closeUserPopover();
       const idx = Number(btn.getAttribute('data-quick-idx'));
       const item = quickSpecs[idx]?.item;
       if (item) triggerPortalMenu(doc, item.element, item.label);
-    });
-  });
-
-  shadow.querySelectorAll<HTMLElement>('[data-news-idx]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.getAttribute('data-news-idx'));
-      triggerClick(model.noticias[idx]?.element, 'Notícia');
     });
   });
 
@@ -684,6 +702,7 @@ export function mountPortalDiscenteUI(
     if (closeGuideIfOpen()) return;
     if (closeAgendaIfOpen()) return;
     closeUserPopover();
+    newsPopover.close();
     closeOverlays();
   });
 }

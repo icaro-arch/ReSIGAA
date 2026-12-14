@@ -11,7 +11,9 @@ export interface MenuSearchCallbacks {
   onOpenGuide?: () => void;
   onOpenRu?: () => void;
   onOpenCampusMap?: () => void;
+  onOpenNews?: () => void;
   onCloseUserPopover?: () => void;
+  onCloseNewsPopover?: () => void;
   minhaBibliotecaUrl?: string;
 }
 
@@ -20,7 +22,7 @@ interface QuickSearchEntry {
   label: string;
   hint: string;
   keywords: string[];
-  action: 'campus-map' | 'dados' | 'turmas-ant' | 'biblioteca';
+  action: 'campus-map' | 'dados' | 'turmas-ant' | 'biblioteca' | 'news';
 }
 
 export function setupMenuDrawerAndSearch(
@@ -64,6 +66,7 @@ export function setupMenuDrawerAndSearch(
     activeCat = idx;
     if (!searchResults.hidden) searchResults.hidden = true;
     callbacks.onCloseUserPopover?.();
+    callbacks.onCloseNewsPopover?.();
     menuBtn?.setAttribute('aria-expanded', 'true');
     shadow.querySelectorAll<HTMLElement>('[data-cat-idx]').forEach((b) => {
       const isMatch = Number(b.getAttribute('data-cat-idx')) === idx;
@@ -187,6 +190,13 @@ export function setupMenuDrawerAndSearch(
       keywords: ['biblioteca', 'minha biblioteca', 'livros', 'acervo', 'pergamum'],
       action: 'biblioteca',
     },
+    {
+      id: 'quick-news',
+      label: 'Avisos do Portal',
+      hint: 'Comunicados recentes do Portal Discente',
+      keywords: ['avisos', 'noticias', 'notícias', 'mural', 'comunicados', 'editais', 'sino'],
+      action: 'news',
+    },
   ];
 
   searchInput.addEventListener('input', () => {
@@ -295,11 +305,14 @@ export function setupMenuDrawerAndSearch(
     bindMenuItemTriggers(searchResults);
 
     searchResults.querySelectorAll<HTMLElement>('[data-quick-search]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         const act = btn.getAttribute('data-quick-search');
         searchResults.hidden = true;
         if (act === 'campus-map') {
           callbacks.onOpenCampusMap?.();
+        } else if (act === 'news') {
+          callbacks.onOpenNews?.();
         } else if (act === 'dados') {
           triggerClick(model.actions.meusDadosPessoais, 'Abrindo Dados Pessoais...');
         } else if (act === 'turmas-ant') {
