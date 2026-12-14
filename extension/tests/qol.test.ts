@@ -203,11 +203,27 @@ describe('QoL Estudantil & Calouros — Decodificador, Guia, RU Multi-campus e A
     searchResults.querySelector<HTMLElement>('[data-freshman-match="ru"]')?.click();
     expect(shadow.getElementById('hub-mode-ru')?.classList.contains('active')).toBe(true);
 
-    // 4. Botão discreto "Guia acadêmico" abre modal com regras UFC, tradutor interativo e links
+    // 3b. Atalhos rápidos na busca (Mapa do Campus, Dados Pessoais, Turmas Anteriores, Biblioteca)
+    searchInput.value = 'Mapa do Campus';
+    searchInput.dispatchEvent(new Event('input'));
+    const mapQuickBtn = searchResults.querySelector<HTMLElement>('[data-quick-search="campus-map"]')!;
+    expect(mapQuickBtn.textContent).toContain('Mapa do Campus');
+    mapQuickBtn.click();
+    expect(shadow.getElementById('campus-map-modal')?.hidden).toBe(false);
+    shadow.getElementById('campus-map-close')?.click();
+
+    searchInput.value = 'Biblioteca';
+    searchInput.dispatchEvent(new Event('input'));
+    expect(searchResults.textContent).toContain('Biblioteca');
+
+    // 4. Botão discreto "Guia acadêmico" no popover de usuário abre modal com regras UFC, tradutor interativo e links
     const guiaModal = shadow.getElementById('guia-modal')!;
     expect(guiaModal.hidden).toBe(true);
+    shadow.getElementById('btn-user-menu')!.click();
+    expect(shadow.getElementById('user-popover')?.hidden).toBe(false);
     shadow.getElementById('btn-guia-academico')!.click();
     expect(guiaModal.hidden).toBe(false);
+    expect(shadow.getElementById('user-popover')?.hidden).toBe(true);
 
     const guiaText = guiaModal.textContent ?? '';
     expect(guiaText).toContain('IRA Individual');

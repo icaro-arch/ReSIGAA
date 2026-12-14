@@ -255,7 +255,7 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     expect(SHADOW_BASE_CSS).toMatch(/\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
   });
 
-  it.runIf(HAS_CAPTURES)('Portal do Discente alterna drawer de categoria no segundo clique e fecha com Escape', () => {
+  it.runIf(HAS_CAPTURES)('Portal do Discente alterna drawer de categoria no segundo clique, suporta #btn-menu-dropdown e fecha com Escape', () => {
     const doc = loadCapture('menu-de-navegacao-do-discente/2026-11-09T13-59-55_bn45.html');
     const host = doc.createElement('div');
     doc.body.appendChild(host);
@@ -263,8 +263,15 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
 
     mountPortalDiscenteUI(doc, shadow, 'dark', () => {});
 
+    const menuDropdownBtn = shadow.getElementById('btn-menu-dropdown')!;
     const catBtn = shadow.querySelector<HTMLElement>('[data-cat-idx="0"]')!;
     const drawer = shadow.getElementById('cat-drawer')!;
+    expect(drawer.hidden).toBe(true);
+
+    menuDropdownBtn.click();
+    expect(drawer.hidden).toBe(false);
+    expect(menuDropdownBtn.getAttribute('aria-expanded')).toBe('true');
+    menuDropdownBtn.click();
     expect(drawer.hidden).toBe(true);
 
     catBtn.click();
@@ -343,7 +350,7 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     resetBridgeState();
   });
 
-  it.runIf(HAS_CAPTURES)('Portal do Discente infere área/carga horária, omite IRA no passaporte e alterna dias/visão do Hub', () => {
+  it.runIf(HAS_CAPTURES)('Portal do Discente abre #user-popover com passaporte sem IRA, omite filtros/badges de área e alterna dias/visão do Hub', () => {
     const doc = loadCapture('menu-de-navegacao-do-discente/2026-11-09T13-59-55_bn45.html');
     const host = doc.createElement('div');
     doc.body.appendChild(host);
@@ -351,13 +358,21 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
 
     mountPortalDiscenteUI(doc, shadow, 'dark', () => {});
 
+    const userBtn = shadow.getElementById('btn-user-menu')!;
+    const userPopover = shadow.getElementById('user-popover')!;
+    expect(userPopover.hidden).toBe(true);
+    userBtn.click();
+    expect(userPopover.hidden).toBe(false);
+
     const passport = shadow.querySelector('.passport-card')!;
     expect(passport.textContent).not.toContain('Índice de Rendimento');
     expect(passport.textContent).not.toContain('Integralização');
     expect(passport.textContent).toContain('Carga Semestre');
 
-    expect(shadow.innerHTML).toContain('CK0282 · Computação');
-    expect(shadow.innerHTML).toContain('4h/sem · 64h');
+    expect(shadow.querySelector('.semester-pill')?.textContent).toContain('Semestre 2026.2');
+    expect(shadow.querySelector('.filter-pills')).toBeNull();
+    expect(shadow.innerHTML).toContain('Turma 01 · DC/UFC');
+    expect(shadow.innerHTML).toContain('0/16</span>h');
 
     // Alternar dia no Schedule Hub
     const segBtn = shadow.querySelector<HTMLElement>('[data-day-btn="SEG"]')!;
@@ -368,21 +383,24 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     shadow.getElementById('hub-mode-week')!.click();
     expect(shadow.getElementById('hub-body')!.querySelector('.timetable')).toBeTruthy();
 
-    // Filtrar por área mantém todos os 6 cards no DOM usando classe .is-filtered-out
-    shadow.querySelector<HTMLElement>('[data-filter-area="computacao"]')!.click();
-    expect(shadow.querySelectorAll('.turma-card')).toHaveLength(6);
-    expect(shadow.querySelectorAll('.turma-card.is-filtered-out').length).toBeGreaterThan(0);
+    // Modal do Mapa do Campus montado e acionável pelo botão da topbar
+    const mapModal = shadow.getElementById('campus-map-modal')!;
+    expect(mapModal.hidden).toBe(true);
+    shadow.getElementById('btn-campus-map')!.click();
+    expect(mapModal.hidden).toBe(false);
+    shadow.getElementById('campus-map-close')!.click();
+    expect(mapModal.hidden).toBe(true);
   });
 
-  it.runIf(HAS_CAPTURES)('Cache progressivo do AVA sincroniza snapshot da turma com o Portal do Discente', () => {
+  it.runIf(HAS_CAPTURES)('Cache progressivo do AVA sincroniza snapshot da turma com o Portal do Discente sem placeholder vazio', () => {
     localStorage.clear();
     const portalDoc1 = loadCapture('menu-de-navegacao-do-discente/2026-11-09T13-59-55_bn45.html');
     const host1 = portalDoc1.createElement('div');
     portalDoc1.body.appendChild(host1);
     const shadow1 = host1.attachShadow({ mode: 'open' });
     mountPortalDiscenteUI(portalDoc1, shadow1, 'dark', () => {});
-    expect(shadow1.innerHTML).toContain('AVA ainda não sincronizado');
-    expect(shadow1.innerHTML).not.toContain('Sincronizado via AVA');
+    expect(shadow1.innerHTML).not.toContain('AVA ainda não sincronizado');
+    expect(shadow1.querySelectorAll('.snapshot-box')).toHaveLength(0);
 
     const avaDoc = loadCapture(
       'sistemas-lineares-matrizes-e-determinantes-10-08-2026-21-09/2026-11-09T14-00-18_800o.html',
@@ -396,7 +414,7 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     portalDoc2.body.appendChild(host2);
     const shadow2 = host2.attachShadow({ mode: 'open' });
     mountPortalDiscenteUI(portalDoc2, shadow2, 'dark', () => {});
-    expect(shadow2.innerHTML).toContain('Sincronizado via AVA');
+    expect(shadow2.innerHTML).toContain('Último material:');
     expect(shadow2.innerHTML).toContain('Lista_2');
     expect(shadow2.innerHTML).toContain('Última notícia:');
     expect(shadow2.innerHTML).toContain('06/10 · Data da AV2');
@@ -478,18 +496,29 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     expect(cssText).toContain('overflow-x: hidden');
     expect(cssText).toContain('table-layout: fixed');
 
-    // 4) Roteiro do Dia: caixas inteiras clicáveis sem botão "Abrir AVA"
+    // 4) Roteiro do Dia: caixas inteiras clicáveis sem botão "Abrir AVA" e pílula de local abre Mapa do Campus sem abrir AVA
     shadow.getElementById('hub-mode-day')!.click();
     shadow.querySelector<HTMLElement>('[data-day-btn="SEG"]')!.click();
     const timelineCards = Array.from(shadow.querySelectorAll<HTMLElement>('.timeline-slot[data-open-turma]'));
     expect(timelineCards.length).toBeGreaterThan(0);
-    expect(timelineCards.every((c) => !c.textContent?.includes('Abrir AVA') && c.querySelector('button') === null)).toBe(true);
+    expect(
+      timelineCards.every(
+        (c) => !c.textContent?.includes('Abrir AVA') && c.querySelector('button:not(.loc-pill)') === null,
+      ),
+    ).toBe(true);
     const firstId = timelineCards[0]!.getAttribute('data-open-turma')!;
     const origLink = doc
       .querySelector<HTMLInputElement>(`#turmas-portal form input[name="idTurma"][value="${firstId}"]`)
       ?.closest('form')
       ?.querySelector<HTMLElement>('a')!;
     const openSpy = vi.spyOn(origLink, 'click').mockImplementation(() => {});
+    const locPill = timelineCards[0]!.querySelector<HTMLElement>('.loc-pill[data-open-map-location]');
+    if (locPill) {
+      locPill.click();
+      expect(openSpy).not.toHaveBeenCalled();
+      expect(shadow.getElementById('campus-map-modal')?.hidden).toBe(false);
+      shadow.getElementById('campus-map-close')?.click();
+    }
     timelineCards[0]!.click();
     expect(openSpy).toHaveBeenCalledOnce();
     resetBridgeState();
@@ -562,8 +591,8 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
       const segButtons = Array.from(
         shadow.querySelectorAll<HTMLElement>('.hub-header .segmented-switch .seg-btn'),
       );
-      expect(segButtons.indexOf(btnRu)).toBe(0);
-      expect(segButtons.indexOf(btnDay)).toBe(1);
+      expect(segButtons.indexOf(btnDay)).toBe(0);
+      expect(segButtons.indexOf(btnRu)).toBe(3);
       expect(btnDay.classList.contains('active')).toBe(true);
       expect(btnRu.classList.contains('active')).toBe(false);
 

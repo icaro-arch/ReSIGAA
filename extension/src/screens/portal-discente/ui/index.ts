@@ -28,6 +28,7 @@ import {
   parsePortalDiscente,
 } from '../parser';
 import { setupAgendaModal } from './agenda-modal';
+import { mountCampusMapModal } from './campus-map-modal';
 import { setupMenuDrawerAndSearch } from './menu-controls';
 import { renderRuHubBody } from './ru-view';
 import { renderPortalShell } from './template';
@@ -90,8 +91,10 @@ export function mountPortalDiscenteUI(
       const isActive = key === selectedDay;
       return `
         <button type="button" class="day-pill ${isActive ? 'active' : ''} ${hasClass ? 'has-class' : ''}" data-day-btn="${key}" title="${escHtml(formatPtDate(dateObj))}">
-          <span class="day-abbr">${WEEKDAY_STRIP_LABELS[key]}</span>
-          <span class="day-num">${dateObj.getDate()}</span>
+          <span class="day-pill-face">
+            <span class="day-abbr">${WEEKDAY_STRIP_LABELS[key]}</span>
+            <span class="day-num">${dateObj.getDate()}</span>
+          </span>
           <span class="day-dot"></span>
         </button>
       `;
@@ -120,17 +123,6 @@ export function mountPortalDiscenteUI(
     { label: 'Atestado', item: atestadoItem },
   ].filter((q) => q.item !== undefined);
 
-  // Filtros de área baseados nas disciplinas reais do aluno
-  const areaCounts = new Map<string, { label: string; count: number }>();
-  model.turmas.forEach((t) => {
-    const m = metas.get(t.idTurma)!;
-    const prev = areaCounts.get(m.filterKey);
-    areaCounts.set(m.filterKey, {
-      label: m.filterLabel,
-      count: (prev?.count ?? 0) + 1,
-    });
-  });
-
   shadow.innerHTML = renderPortalShell({
     model,
     theme,
@@ -145,22 +137,54 @@ export function mountPortalDiscenteUI(
     metas,
     totalWeeklyHours,
     quickSpecs,
-    areaCounts,
   });
+
+  // Mapa do Campus do Pici (modal interativo)
+  const campusMap = mountCampusMapModal(shadow, model.turmas, model.student.unidade);
+
+  function bindLocationTriggers(root: ParentNode) {
+    root.querySelectorAll<HTMLElement>('[data-open-map-location]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rawLoc = btn.getAttribute('data-open-map-location') ?? '';
+        campusMap.open(rawLoc);
+      });
+      btn.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.stopPropagation();
+        e.preventDefault();
+        const rawLoc = btn.getAttribute('data-open-map-location') ?? '';
+        campusMap.open(rawLoc);
+      });
+    });
+  }
 
   // Bind de botões e cards [data-open-turma] (usado inicialmente e após re-render do Schedule Hub)
   function bindTurmaTriggers(root: ParentNode) {
+    bindLocationTriggers(root);
     root.querySelectorAll<HTMLElement>('[data-open-turma]').forEach((el) => {
       el.addEventListener('click', (e) => {
         const target = e.target as HTMLElement | null;
-        if (target?.closest('.attendance-controls, .att-reset-btn, .snapshot-link, [data-open-notice]')) return;
+        if (
+          target?.closest(
+            '.attendance-controls, .att-count-btn, [data-att-reset], .snapshot-link, [data-open-notice], .loc-pill, .card-loc-btn, [data-open-map-location]',
+          )
+        ) {
+          return;
+        }
         const id = el.getAttribute('data-open-turma');
         if (id) openTurmaVirtual(doc, id);
       });
       el.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const target = e.target as HTMLElement | null;
-        if (target?.closest('.attendance-controls, .att-reset-btn, .snapshot-link, [data-open-notice]')) return;
+        if (
+          target?.closest(
+            '.attendance-controls, .att-count-btn, [data-att-reset], .snapshot-link, [data-open-notice], .loc-pill, .card-loc-btn, [data-open-map-location]',
+          )
+        ) {
+          return;
+        }
         e.preventDefault();
         const id = el.getAttribute('data-open-turma');
         if (id) openTurmaVirtual(doc, id);
@@ -195,7 +219,11 @@ export function mountPortalDiscenteUI(
     if (textEl) textEl.textContent = `${view.totalFaltas}/${view.maxFaltas}`;
     if (fillEl) fillEl.style.width = `${Math.round(view.ratio * 100)}%`;
     if (hintEl) hintEl.textContent = view.statusHint;
-    if (resetEl) resetEl.hidden = view.totalFaltas <= 0;
+    if (resetEl) {
+      const canReset = view.totalFaltas > 0;
+      resetEl.classList.toggle('is-resettable', canReset);
+      resetEl.title = canReset ? 'Clique para zerar faltas' : 'Faltas em horas-aula (limite de 25%)';
+    }
   }
 
   shadow.querySelectorAll<HTMLElement>('[data-att-dec], [data-att-inc]').forEach((btn) => {
@@ -218,6 +246,8 @@ export function mountPortalDiscenteUI(
       if (!code) return;
       const row = btn.closest<HTMLElement>('[data-att-card]');
       const fallbackMax = Number(row?.getAttribute('data-att-max') || '16');
+      const currentText = row?.querySelector('[data-att-text]')?.textContent ?? '';
+      if (currentText.startsWith('0/')) return;
       applyAttendanceRowUpdate(row, resetCourseAttendanceOffset(code, fallbackMax));
     });
   });
@@ -478,27 +508,64 @@ export function mountPortalDiscenteUI(
     updateHubView();
   });
 
-  // Filtros de Área nos Dossiês de Turma (mantém todos os .turma-card no DOM)
-  shadow.querySelectorAll<HTMLElement>('[data-filter-area]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = btn.getAttribute('data-filter-area') ?? 'all';
-      shadow.querySelectorAll('[data-filter-area]').forEach((b) =>
-        b.classList.toggle('active', b === btn),
-      );
-      shadow.querySelectorAll<HTMLElement>('.turma-card').forEach((card) => {
-        const area = card.getAttribute('data-area') ?? 'outros';
-        card.classList.toggle('is-filtered-out', target !== 'all' && area !== target);
-      });
-    });
+  // Popover do Usuário (#user-popover) e Mapa do Campus (#btn-campus-map)
+  const userBtn = shadow.getElementById('btn-user-menu');
+  const userPopover = shadow.getElementById('user-popover');
+
+  function closeUserPopover() {
+    if (!userPopover || userPopover.hidden) return;
+    userPopover.hidden = true;
+    userBtn?.setAttribute('aria-expanded', 'false');
+  }
+
+  userBtn?.addEventListener('click', () => {
+    if (!userPopover) return;
+    const willOpen = userPopover.hidden;
+    if (willOpen) {
+      closeOverlays();
+      userPopover.hidden = false;
+      userBtn.setAttribute('aria-expanded', 'true');
+    } else {
+      closeUserPopover();
+    }
+  });
+
+  shadow.getElementById('btn-campus-map')?.addEventListener('click', () => {
+    closeUserPopover();
+    closeOverlays();
+    campusMap.open();
+  });
+
+  shadow.addEventListener('click', (e) => {
+    if (!userPopover || userPopover.hidden) return;
+    const path = e.composedPath();
+    if (!path.includes(userPopover) && e.target !== userBtn && !userBtn?.contains(e.target as Node)) {
+      closeUserPopover();
+    }
   });
 
   // Event Listeners Gerais
   shadow.getElementById('btn-theme')?.addEventListener('click', onToggleTheme);
-  shadow.getElementById('btn-sair')?.addEventListener('click', () => triggerClick(model.actions.sair, 'Saindo...'));
-  shadow.getElementById('btn-dados')?.addEventListener('click', () => triggerClick(model.actions.meusDadosPessoais, 'Abrindo Dados Pessoais...'));
-  shadow.getElementById('btn-foto')?.addEventListener('click', () => triggerClick(model.actions.atualizarFoto, 'Abrindo Perfil...'));
-  shadow.getElementById('btn-senha')?.addEventListener('click', () => triggerClick(model.actions.alterarSenha, 'Alterar Senha'));
-  shadow.getElementById('btn-turmas-ant')?.addEventListener('click', () => triggerClick(model.actions.turmasAnteriores, 'Turmas Anteriores...'));
+  shadow.getElementById('btn-sair')?.addEventListener('click', () => {
+    closeUserPopover();
+    triggerClick(model.actions.sair, 'Saindo...');
+  });
+  shadow.getElementById('btn-dados')?.addEventListener('click', () => {
+    closeUserPopover();
+    triggerClick(model.actions.meusDadosPessoais, 'Abrindo Dados Pessoais...');
+  });
+  shadow.getElementById('btn-foto')?.addEventListener('click', () => {
+    closeUserPopover();
+    triggerClick(model.actions.atualizarFoto, 'Abrindo Perfil...');
+  });
+  shadow.getElementById('btn-senha')?.addEventListener('click', () => {
+    closeUserPopover();
+    triggerClick(model.actions.alterarSenha, 'Alterar Senha');
+  });
+  shadow.getElementById('btn-turmas-ant')?.addEventListener('click', () => {
+    closeUserPopover();
+    triggerClick(model.actions.turmasAnteriores, 'Turmas Anteriores...');
+  });
 
   const guiaModal = shadow.getElementById('guia-modal');
   const guiaBtn = shadow.getElementById('btn-guia-academico');
@@ -521,6 +588,7 @@ export function mountPortalDiscenteUI(
 
   function openGuideModal() {
     if (!guiaModal) return;
+    closeUserPopover();
     guiaModal.hidden = false;
     updateGuiaScheduleOutput(guiaSchedInput?.value ?? '35M12');
     guiaSchedInput?.focus();
@@ -557,12 +625,18 @@ export function mountPortalDiscenteUI(
       hubMode = 'ru';
       updateHubView();
     },
+    onOpenCampusMap: () => {
+      closeUserPopover();
+      campusMap.open();
+    },
+    onCloseUserPopover: closeUserPopover,
     minhaBibliotecaUrl: model.minhaBibliotecaUrl,
   });
 
   // Atalhos rápidos e Notícias
   shadow.querySelectorAll<HTMLElement>('[data-quick-idx]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      closeUserPopover();
       const idx = Number(btn.getAttribute('data-quick-idx'));
       const item = quickSpecs[idx]?.item;
       if (item) triggerPortalMenu(doc, item.element, item.label);
@@ -576,7 +650,7 @@ export function mountPortalDiscenteUI(
     });
   });
 
-  // Atalhos de teclado: Escape fecha modais/drawers; Ctrl/Cmd+K foca busca
+  // Atalhos de teclado: Escape fecha modais/drawers/popovers; Ctrl/Cmd+K foca busca
   doc.addEventListener('keydown', (e) => {
     if (!shadow.host.isConnected) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -587,6 +661,7 @@ export function mountPortalDiscenteUI(
     if (e.key !== 'Escape') return;
     if (closeGuideIfOpen()) return;
     if (closeAgendaIfOpen()) return;
+    closeUserPopover();
     closeOverlays();
   });
 }

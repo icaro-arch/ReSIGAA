@@ -189,13 +189,13 @@ export function summarizeSchedule(t: TurmaItem): string {
   if (!t.slots.length) return t.horarioRaw || 'Horário não informado';
   const groups = new Map<string, string[]>();
   for (const s of t.slots) {
-    const key = `${s.inicio} – ${s.fim}`;
+    const key = `${s.inicio} - ${s.fim}`;
     const list = groups.get(key) ?? [];
     const label = WEEKDAY_SHORT[s.dia] ?? s.dia;
     if (!list.includes(label)) list.push(label);
     groups.set(key, list);
   }
   return Array.from(groups.entries())
-    .map(([range, ds]) => `${ds.join(' / ')} · ${range}`)
+    .map(([range, ds]) => `${ds.join(', ')} · ${range}`)
     .join(' | ');
 }

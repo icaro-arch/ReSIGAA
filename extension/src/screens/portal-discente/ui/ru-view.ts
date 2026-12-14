@@ -96,10 +96,10 @@ export function renderRuHubBody(
 
   const activeMeal = getDefaultRuMeal(now);
   const isToday = toIsoDate(date) === toIsoDate(now);
-  const mealMeta: Array<{ key: RuMealKey; label: string; color: string }> = [
-    { key: 'desjejum', label: 'Café da Manhã', color: 'var(--warning)' },
-    { key: 'almoco', label: 'Almoço', color: 'var(--secondary)' },
-    { key: 'jantar', label: 'Jantar', color: 'var(--dept-ck)' },
+  const mealMeta: Array<{ key: RuMealKey; label: string }> = [
+    { key: 'desjejum', label: 'Café da Manhã' },
+    { key: 'almoco', label: 'Almoço' },
+    { key: 'jantar', label: 'Jantar' },
   ];
 
   // Ordem circular começando pela refeição do turno atual (ou Café -> Almoço -> Jantar se outra data)
@@ -128,9 +128,9 @@ export function renderRuHubBody(
   const primaryRows = cardapio.meals[primary.key] ?? [];
   const primaryState = isToday ? 'Refeição Atual / Próxima' : 'Principal';
   const primaryHtml = `
-    <div class="timeline-slot ru-meal-slot ${isToday ? 'is-ongoing' : ''}" style="--slot-color:${primary.color}" data-ru-section="${primary.key}">
-      <div class="slot-time-col" style="min-width:120px;">
-        <span class="slot-time" style="color:${primary.color};">${primary.label}</span>
+    <div class="timeline-slot ru-meal-slot ${isToday ? 'is-ongoing' : ''}" data-ru-section="${primary.key}">
+      <div class="slot-time-col" style="min-width:128px;">
+        <span class="slot-time">${primary.label}</span>
         <span class="slot-state">
           <span>${primaryState}</span>
         </span>
@@ -147,7 +147,7 @@ export function renderRuHubBody(
       return `
         <details class="ru-meal-collapsible" data-ru-section="${m.key}">
           <summary class="ru-collapsible-summary">
-            <span class="ru-collapsible-title" style="color:${m.color};">Ver ${m.label}</span>
+            <span class="ru-collapsible-title">Ver ${m.label}</span>
             <span class="ru-collapsible-meta">${rows.length ? `${rows.length} itens` : 'Não listado'}</span>
           </summary>
           <div class="ru-collapsible-body">

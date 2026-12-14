@@ -2,7 +2,7 @@
  * Controlador da gaveta de categorias (#cat-drawer) e busca instantânea (#menu-search).
  */
 import { findFreshmanSuggestions, normalizeQueryText } from '@/src/core/freshman-guide';
-import { triggerPortalMenu } from '@/src/core/jsf-bridge';
+import { triggerClick, triggerPortalMenu } from '@/src/core/jsf-bridge';
 import { decodeScheduleCode } from '@/src/core/schedule-decoder';
 import { escHtml, ICONS } from '@/src/ui/design-tokens';
 import type { PortalDiscenteModel, PortalMenuItem } from '../parser';
@@ -10,7 +10,17 @@ import type { PortalDiscenteModel, PortalMenuItem } from '../parser';
 export interface MenuSearchCallbacks {
   onOpenGuide?: () => void;
   onOpenRu?: () => void;
+  onOpenCampusMap?: () => void;
+  onCloseUserPopover?: () => void;
   minhaBibliotecaUrl?: string;
+}
+
+interface QuickSearchEntry {
+  id: string;
+  label: string;
+  hint: string;
+  keywords: string[];
+  action: 'campus-map' | 'dados' | 'turmas-ant' | 'biblioteca';
 }
 
 export function setupMenuDrawerAndSearch(
@@ -20,6 +30,8 @@ export function setupMenuDrawerAndSearch(
   callbacks: MenuSearchCallbacks = {},
 ): { focusSearch: () => void; closeOverlays: () => void } {
   const drawer = shadow.getElementById('cat-drawer')!;
+  const drawerPanel = shadow.getElementById('cat-drawer-panel') ?? drawer;
+  const menuBtn = shadow.getElementById('btn-menu-dropdown');
   const searchInput = shadow.getElementById('menu-search') as HTMLInputElement;
   const searchResults = shadow.getElementById('search-results')!;
   let activeCat = -1;
@@ -27,6 +39,7 @@ export function setupMenuDrawerAndSearch(
   function closeDrawer() {
     activeCat = -1;
     drawer.hidden = true;
+    menuBtn?.setAttribute('aria-expanded', 'false');
     shadow.querySelectorAll('[data-cat-idx]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
   }
 
@@ -46,8 +59,12 @@ export function setupMenuDrawerAndSearch(
 
     activeCat = idx;
     if (!searchResults.hidden) searchResults.hidden = true;
+    callbacks.onCloseUserPopover?.();
+    menuBtn?.setAttribute('aria-expanded', 'true');
     shadow.querySelectorAll<HTMLElement>('[data-cat-idx]').forEach((b) => {
-      b.setAttribute('aria-expanded', Number(b.getAttribute('data-cat-idx')) === idx ? 'true' : 'false');
+      const isMatch = Number(b.getAttribute('data-cat-idx')) === idx;
+      b.setAttribute('aria-expanded', isMatch ? 'true' : 'false');
+      b.classList.toggle('active', isMatch);
     });
 
     const groups = new Map<string, PortalMenuItem[]>();
@@ -61,7 +78,7 @@ export function setupMenuDrawerAndSearch(
     const totalItems = cat.items.length;
     const countLabel = `${totalItems} ${totalItems === 1 ? 'opção' : 'opções'}`;
 
-    drawer.innerHTML = `
+    drawerPanel.innerHTML = `
       <div class="cat-drawer-head">
         <div class="cat-drawer-title-wrap">
           <h3 class="cat-drawer-title">${escHtml(cat.title)}</h3>
@@ -101,31 +118,71 @@ export function setupMenuDrawerAndSearch(
     `;
 
     drawer.hidden = false;
-    drawer.querySelector('[data-close-drawer]')?.addEventListener('click', (e) => {
+    drawerPanel.querySelector('[data-close-drawer]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       closeDrawer();
     });
 
-    bindMenuItemTriggers(drawer);
+    bindMenuItemTriggers(drawerPanel);
   }
+
+  menuBtn?.addEventListener('click', () => {
+    if (!drawer.hidden) {
+      closeDrawer();
+    } else {
+      openCategory(0);
+    }
+  });
 
   shadow.querySelectorAll<HTMLElement>('[data-cat-idx]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.getAttribute('data-cat-idx'));
-      if (activeCat === idx) {
+      if (activeCat === idx && !drawer.hidden) {
         closeDrawer();
         return;
       }
       openCategory(idx);
     });
-
-    btn.addEventListener('mouseenter', () => {
-      const idx = Number(btn.getAttribute('data-cat-idx'));
-      if (!drawer.hidden && activeCat !== -1 && activeCat !== idx) {
-        openCategory(idx);
-      }
-    });
   });
+
+  const quickEntries: QuickSearchEntry[] = [
+    {
+      id: 'quick-campus-map',
+      label: 'Mapa do Campus',
+      hint: 'Blocos, salas e serviços do Pici',
+      keywords: ['mapa', 'mapa do campus', 'campus', 'pici', 'bloco', 'sala'],
+      action: 'campus-map',
+    },
+    ...(model.actions.meusDadosPessoais
+      ? [
+          {
+            id: 'quick-dados',
+            label: 'Dados Pessoais',
+            hint: 'Meus Dados · Cadastro do discente',
+            keywords: ['dados pessoais', 'meus dados', 'dados', 'perfil', 'cadastro'],
+            action: 'dados' as const,
+          },
+        ]
+      : []),
+    ...(model.actions.turmasAnteriores
+      ? [
+          {
+            id: 'quick-turmas-ant',
+            label: 'Turmas Anteriores',
+            hint: 'Semestres passados e turmas cursadas',
+            keywords: ['turmas anteriores', 'anteriores', 'turma anterior', 'semestres anteriores'],
+            action: 'turmas-ant' as const,
+          },
+        ]
+      : []),
+    {
+      id: 'quick-biblioteca',
+      label: 'Biblioteca',
+      hint: 'Minha Biblioteca Online · Acervo digital UFC',
+      keywords: ['biblioteca', 'minha biblioteca', 'livros', 'acervo', 'pergamum'],
+      action: 'biblioteca',
+    },
+  ];
 
   searchInput.addEventListener('input', () => {
     const raw = searchInput.value.trim();
@@ -138,6 +195,15 @@ export function setupMenuDrawerAndSearch(
 
     const decodedSched = decodeScheduleCode(raw);
     const freshmanMatches = findFreshmanSuggestions(raw, model.allMenuItems);
+    const hasFreshmanBib = freshmanMatches.some((m) => m.id === 'biblioteca');
+    const quickMatches =
+      qNorm.length >= 2
+        ? quickEntries.filter((entry) => {
+            if (entry.action === 'biblioteca' && hasFreshmanBib) return false;
+            return entry.keywords.some((kw) => kw.includes(qNorm) || qNorm.includes(kw));
+          })
+        : [];
+
     const usedItems = new Set(
       freshmanMatches.map((s) => s.menuItem).filter((it): it is PortalMenuItem => Boolean(it)),
     );
@@ -150,7 +216,7 @@ export function setupMenuDrawerAndSearch(
         const sub = normalizeQueryText(it.subcategory ?? '');
         return lbl.includes(qNorm) || cat.includes(qNorm) || sub.includes(qNorm);
       })
-      .slice(0, Math.max(4, 12 - freshmanMatches.length));
+      .slice(0, Math.max(4, 12 - freshmanMatches.length - quickMatches.length));
 
     const schedHtml = decodedSched
       ? `
@@ -167,6 +233,17 @@ export function setupMenuDrawerAndSearch(
         </div>
       `
       : '';
+
+    const quickHtml = quickMatches
+      .map(
+        (entry) => `
+          <button type="button" class="search-result-item" data-quick-search="${escHtml(entry.action)}" data-quick-id="${escHtml(entry.id)}">
+            <span>${escHtml(entry.label)}</span>
+            <span class="search-result-path" style="font-family:var(--font-sans);max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(entry.hint)}">${escHtml(entry.hint)}</span>
+          </button>
+        `,
+      )
+      .join('');
 
     const freshmanHtml = freshmanMatches
       .map((s) => {
@@ -201,7 +278,7 @@ export function setupMenuDrawerAndSearch(
       })
       .join('');
 
-    const combined = `${schedHtml}${freshmanHtml}${directHtml}`;
+    const combined = `${schedHtml}${quickHtml}${freshmanHtml}${directHtml}`;
     if (!combined) {
       searchResults.innerHTML = `<div style="padding:0.6rem 0.8rem;color:var(--text-muted);font-size:0.8rem;">Nenhuma opção encontrada.</div>`;
       searchResults.hidden = false;
@@ -211,6 +288,24 @@ export function setupMenuDrawerAndSearch(
     searchResults.innerHTML = combined;
     searchResults.hidden = false;
     bindMenuItemTriggers(searchResults);
+
+    searchResults.querySelectorAll<HTMLElement>('[data-quick-search]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const act = btn.getAttribute('data-quick-search');
+        searchResults.hidden = true;
+        if (act === 'campus-map') {
+          callbacks.onOpenCampusMap?.();
+        } else if (act === 'dados') {
+          triggerClick(model.actions.meusDadosPessoais, 'Abrindo Dados Pessoais...');
+        } else if (act === 'turmas-ant') {
+          triggerClick(model.actions.turmasAnteriores, 'Turmas Anteriores...');
+        } else if (act === 'biblioteca') {
+          const url = callbacks.minhaBibliotecaUrl || 'https://linkbio.co/mbsibiufc';
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      });
+    });
+
     searchResults.querySelectorAll<HTMLElement>('[data-freshman-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const act = btn.getAttribute('data-freshman-action');
@@ -232,12 +327,13 @@ export function setupMenuDrawerAndSearch(
   shadow.addEventListener('click', (e) => {
     const path = e.composedPath();
     if (!drawer.hidden) {
-      const clickedCatOrDrawer = path.some(
+      const clickedTriggerOrDrawer = path.some(
         (el) =>
           el === drawer ||
+          el === menuBtn ||
           (el instanceof Element && el.hasAttribute('data-cat-idx')),
       );
-      if (!clickedCatOrDrawer) closeDrawer();
+      if (!clickedTriggerOrDrawer) closeDrawer();
     }
     if (!searchResults.hidden && searchBox && !path.includes(searchBox)) {
       searchResults.hidden = true;

@@ -2,7 +2,7 @@
  * Renderização do roteiro diário (timeline + intervalos livres) e helpers auxiliares do Portal.
  */
 import { getCustomEventsForDate, timeToMinutes, toIsoDate } from '@/src/core/course-meta';
-import { COURSE_PALETTE, escHtml, ICONS, toTitleCase } from '@/src/ui/design-tokens';
+import { escHtml, ICONS, toTitleCase } from '@/src/ui/design-tokens';
 import type { PortalMenuItem, TurmaItem, Weekday } from '../parser';
 
 export function initials(name: string): string {
@@ -10,6 +10,29 @@ export function initials(name: string): string {
   if (!parts.length) return 'UF';
   if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
   return `${parts[0]![0]}${parts[parts.length - 1]![0]}`.toUpperCase();
+}
+
+const NAME_CONNECTORS = new Set(['da', 'das', 'de', 'do', 'dos', 'e']);
+
+export function shortUserName(name: string): string {
+  const clean = toTitleCase(name.replace(/\[|\]/g, '').trim());
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length <= 2) return parts.join(' ') || 'Discente';
+  if (NAME_CONNECTORS.has(parts[1]!.toLowerCase()) && parts.length >= 3) {
+    return `${parts[0]} ${parts[1]} ${parts[2]}`;
+  }
+  return `${parts[0]} ${parts[1]}`;
+}
+
+export function formatLocationDisplay(raw: string): string {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  if (!clean) return 'Local a definir';
+  const normalizedSep = clean.replace(/\s+-\s+/g, ' · ');
+  return normalizedSep.replace(
+    /\b(SEG|TER|QUA|QUI|SEX|SAB):\s*([^/]+?)\s*\/\s*(SEG|TER|QUA|QUI|SEX|SAB):\s*(.+)$/i,
+    (_m, d1: string, r1: string, d2: string, r2: string) =>
+      `${r1.trim()} (${d1.toUpperCase()}) / ${r2.trim()} (${d2.toUpperCase()})`,
+  );
 }
 
 export function findMenuByKeywords(items: PortalMenuItem[], keywords: string[]): PortalMenuItem | undefined {
@@ -111,7 +134,6 @@ function findNextScheduledClass(day: Weekday, turmas: TurmaItem[]): { day: Weekd
 
   const nowMins = now.getHours() * 60 + now.getMinutes();
   const isToday = toIsoDate(targetDate) === toIsoDate(now);
-  const nextUpcomingIdx = isToday ? items.findIndex((it) => it.startMin > nowMins) : -1;
 
   const htmlParts: string[] = [];
   for (let i = 0; i < items.length; i++) {
@@ -119,53 +141,41 @@ function findNextScheduledClass(day: Weekday, turmas: TurmaItem[]): { day: Weekd
     const minsUntil = cur.startMin - nowMins;
     const ongoing = isToday && cur.startMin >= 0 && nowMins >= cur.startMin && nowMins <= cur.endMin;
     const imminent = isToday && cur.startMin > nowMins && minsUntil <= 60;
-    const isNextDistant = isToday && !imminent && i === nextUpcomingIdx;
-    const upcoming = isToday && cur.startMin > nowMins;
 
-    let stateLabel = 'Programado';
+    let stateLabel = '';
     if (ongoing) {
       const rem = cur.endMin - nowMins;
-      stateLabel = rem > 0 ? `Em andamento · resta ${rem} min` : 'Em Andamento';
+      stateLabel = rem > 0 ? `Em andamento · resta ${rem} min` : 'Em andamento';
     } else if (imminent) {
       stateLabel = `Começa em ${minsUntil} min`;
-    } else if (isNextDistant) {
-      const h = Math.floor(minsUntil / 60);
-      const m = minsUntil % 60;
-      stateLabel = h > 0 ? `Próxima · em ${h}h${m ? ` ${m}min` : ''}` : `Próxima · em ${m} min`;
-    } else if (upcoming) {
-      stateLabel = `Mais tarde · ${cur.inicio}`;
-    } else if (isToday) {
-      stateLabel = 'Concluída Hoje';
     }
 
     const slotStateCls = `${ongoing ? 'is-ongoing' : ''} ${imminent ? 'is-imminent' : ''}`.trim();
 
     if (cur.kind === 'turma') {
-      const color = colorMap.get(cur.turma.idTurma) ?? COURSE_PALETTE[0];
+      const rawLoc = cur.turma.local.trim();
+      const locDisplay = formatLocationDisplay(rawLoc);
+      const locPillHtml = rawLoc
+        ? `<button type="button" class="loc-pill" data-open-map-location="${escHtml(rawLoc)}" title="Ver ${escHtml(locDisplay)} no Mapa do Campus">${ICONS.pin}<span>${escHtml(locDisplay)}</span></button>`
+        : `<span class="loc-pill is-static">${ICONS.pin}<span>Local a definir</span></span>`;
+
       htmlParts.push(`
         <div
           class="timeline-slot is-clickable ${slotStateCls}"
           role="link"
           tabindex="0"
           data-open-turma="${escHtml(cur.turma.idTurma)}"
-          aria-label="Abrir AVA de ${escHtml(cur.turma.codigoDisciplina)} · ${escHtml(toTitleCase(cur.turma.nomeDisciplina))}"
-          style="--slot-color:${color}"
+          aria-label="Abrir AVA de ${escHtml(toTitleCase(cur.turma.nomeDisciplina))}"
         >
           <div class="slot-left">
-            <div class="slot-time-col">
-              <span class="slot-time">${escHtml(cur.inicio)} – ${escHtml(cur.fim)}</span>
-              <span class="slot-state">
-                <span>${escHtml(stateLabel)}</span>
-              </span>
-            </div>
-            <div style="min-width:0;">
-              <div class="slot-title">
-                <span class="mono">${escHtml(cur.turma.codigoDisciplina)}</span> · ${escHtml(toTitleCase(cur.turma.nomeDisciplina))}
-              </div>
-              <div class="slot-meta">
-                Turma ${escHtml(cur.turma.codigoTurma)} · ${escHtml(cur.turma.local || 'Local a definir')}
-              </div>
-            </div>
+            <span class="slot-time mono">${escHtml(cur.inicio)} - ${escHtml(cur.fim)}</span>
+            <span class="slot-sep" aria-hidden="true">·</span>
+            <span class="slot-title">${escHtml(toTitleCase(cur.turma.nomeDisciplina))}</span>
+            <span class="slot-turma">Turma ${escHtml(cur.turma.codigoTurma)}</span>
+            ${stateLabel ? `<span class="slot-state">${escHtml(stateLabel)}</span>` : ''}
+          </div>
+          <div class="slot-right">
+            ${locPillHtml}
           </div>
         </div>
       `);
@@ -182,26 +192,19 @@ function findNextScheduledClass(day: Weekday, turmas: TurmaItem[]): { day: Weekd
       htmlParts.push(`
         <div class="timeline-slot is-custom ${slotStateCls}" data-custom-event-id="${escHtml(ev.id)}">
           <div class="slot-left">
-            <div class="slot-time-col">
-              <span class="slot-time">${escHtml(ev.inicio)} – ${escHtml(ev.fim)}</span>
-              <span class="slot-state">
-                <span>${escHtml(stateLabel)}</span>
-              </span>
-            </div>
-            <div style="min-width:0;">
-              <div class="slot-title" style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
-                <span>${escHtml(ev.titulo)}</span>
-                <span class="custom-badge">${escHtml(badgeLabel)}</span>
-              </div>
-              <div class="slot-meta">
-                ${escHtml(metaParts.length ? metaParts.join(' · ') : 'Atividade personalizada')}
-              </div>
-            </div>
+            <span class="slot-time mono">${escHtml(ev.inicio)} - ${escHtml(ev.fim)}</span>
+            <span class="slot-sep" aria-hidden="true">·</span>
+            <span class="slot-title">${escHtml(ev.titulo)}</span>
+            <span class="custom-badge">${escHtml(badgeLabel)}</span>
+            <span class="slot-turma">${escHtml(metaParts.length ? metaParts.join(' · ') : 'Atividade personalizada')}</span>
+            ${stateLabel ? `<span class="slot-state">${escHtml(stateLabel)}</span>` : ''}
           </div>
-          <button type="button" class="btn btn-sm" data-del-event="${escHtml(ev.id)}" title="Remover evento">
-            ${ICONS.close}
-            <span>Remover</span>
-          </button>
+          <div class="slot-right">
+            <button type="button" class="btn btn-sm" data-del-event="${escHtml(ev.id)}" title="Remover evento">
+              ${ICONS.close}
+              <span>Remover</span>
+            </button>
+          </div>
         </div>
       `);
     }
@@ -214,10 +217,11 @@ function findNextScheduledClass(day: Weekday, turmas: TurmaItem[]): { day: Weekd
       htmlParts.push(`
         <div class="gap-row">
           <div class="gap-left">
-            <span>${escHtml(startLabel)} – ${escHtml(endLabel)}</span>
+            <span class="mono">${escHtml(startLabel)} - ${escHtml(endLabel)}</span>
             <span>·</span>
             <span>Intervalo de ${escHtml(formatDurationMinutes(gapMins))}</span>
           </div>
+          <span class="gap-line" aria-hidden="true"></span>
         </div>
       `);
     }
