@@ -370,7 +370,10 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     expect(passport.textContent).toContain('Carga Semestre');
 
     expect(shadow.querySelector('.semester-pill')?.textContent).toContain('Semestre 2026.2');
-    expect(shadow.querySelector('.brand-ufc')?.textContent).toBe('UFC');
+    expect(shadow.querySelector('.brand-logo-full')?.getAttribute('aria-label')).toBe('UFC');
+    expect(shadow.querySelector('.brand-logo-full svg.ufc-logo-full')).toBeTruthy();
+    expect(shadow.querySelector('.ufc-wordmark-img')).toBeTruthy();
+    expect(shadow.querySelector('.brand-ufc')).toBeNull();
     expect(shadow.querySelector('.filter-pills')).toBeNull();
     expect(shadow.innerHTML).toContain('Turma 01 · DC/UFC');
     expect(shadow.innerHTML).toContain('0/16</span>h');

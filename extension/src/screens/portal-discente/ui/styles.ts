@@ -55,8 +55,8 @@ export const PORTAL_CSS = /* css */ `
   }
 
   .brand-logo {
-    width: 24px;
-    height: 40px;
+    width: 26px;
+    height: 34px;
     padding: 0;
     border-radius: 0;
     background: transparent;
@@ -67,19 +67,20 @@ export const PORTAL_CSS = /* css */ `
     flex-shrink: 0;
   }
 
+  .brand-logo.brand-logo-full {
+    width: auto;
+    height: 30px;
+  }
+
   .brand-logo svg {
     display: block;
     width: 100%;
     height: 100%;
   }
 
-  .brand-ufc {
-    font-family: var(--font-display);
-    font-size: 1rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--text-primary);
-    line-height: 1;
+  .brand-logo.brand-logo-full svg {
+    width: auto;
+    height: 30px;
   }
 
   .brand-divider {

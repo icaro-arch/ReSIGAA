@@ -9,7 +9,7 @@ import {
 } from '@/src/core/course-meta';
 import { UFC_EXTERNAL_LINKS } from '@/src/core/freshman-guide';
 import { decodeScheduleCode } from '@/src/core/schedule-decoder';
-import { escHtml, ICONS, toTitleCase, UFC_BRASAO_SVG } from '@/src/ui/design-tokens';
+import { escHtml, ICONS, toTitleCase, UFC_LOGO_SVG } from '@/src/ui/design-tokens';
 import type { PortalDiscenteModel, PortalMenuItem, Weekday } from '../parser';
 import { PORTAL_CSS } from './styles';
 import { formatLocationDisplay, initials, renderDailyTimeline, shortUserName } from './timeline';
@@ -59,8 +59,7 @@ export function renderPortalShell(params: PortalShellParams): string {
         <header class="topbar">
           <div class="topbar-main">
             <div class="brand">
-              <div class="brand-logo" aria-label="UFC">${UFC_BRASAO_SVG}</div>
-              <span class="brand-ufc">UFC</span>
+              <div class="brand-logo brand-logo-full" aria-label="UFC">${UFC_LOGO_SVG}</div>
               <span class="brand-divider" aria-hidden="true"></span>
               <div class="brand-copy">
                 <h1 class="brand-title">SIGAA</h1>
