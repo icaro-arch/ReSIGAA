@@ -142,8 +142,28 @@ export const CAMPUS_MAP_MODAL_CSS = /* css */ `
     flex-direction: column;
     gap: 0.75rem;
     overflow-y: auto;
-    padding-right: 0.2rem;
+    padding-right: 0.25rem;
     flex: 1;
+    color-scheme: dark;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  :host([data-theme="light"]) .campus-map-list {
+    color-scheme: light;
+  }
+
+  .campus-map-list::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .campus-map-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .campus-map-list::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: var(--radius-full);
   }
 
   .campus-map-group {
@@ -266,7 +286,7 @@ export const CAMPUS_MAP_MODAL_CSS = /* css */ `
   .map-zone-label {
     fill: var(--text-muted);
     font-family: var(--font-sans);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
   }
 
@@ -289,8 +309,8 @@ export const CAMPUS_MAP_MODAL_CSS = /* css */ `
   .map-road-label {
     fill: var(--text-secondary);
     font-family: var(--font-sans);
-    font-size: 11px;
-    font-weight: 500;
+    font-size: 12.5px;
+    font-weight: 600;
   }
 
   .map-node {
@@ -316,7 +336,7 @@ export const CAMPUS_MAP_MODAL_CSS = /* css */ `
   .map-node-code {
     fill: var(--text-primary);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     pointer-events: none;
     user-select: none;
@@ -500,8 +520,8 @@ interface TurmaLocationEntry {
 }
 
 function renderSvgNode(place: CampusPlace, hasTurma: boolean): string {
-  const width = Math.max(48, place.code.length * 8 + 18);
-  const height = 28;
+  const width = Math.max(52, place.code.length * 8.5 + 20);
+  const height = 30;
   const x0 = place.x - width / 2;
   const y0 = place.y - height / 2;
 
@@ -517,7 +537,7 @@ function renderSvgNode(place: CampusPlace, hasTurma: boolean): string {
       <title>${escHtml(place.name)}</title>
       <rect x="${x0 - 4}" y="${y0 - 4}" width="${width + 8}" height="${height + 8}" rx="9" class="map-node-ring" />
       <rect x="${x0}" y="${y0}" width="${width}" height="${height}" rx="6" class="map-node-box" />
-      <text x="${place.x}" y="${place.y + 4}" text-anchor="middle" class="map-node-code">${escHtml(place.code)}</text>
+      <text x="${place.x}" y="${place.y + 4.5}" text-anchor="middle" class="map-node-code">${escHtml(place.code)}</text>
       ${hasTurma ? `<circle cx="${x0 + width - 6}" cy="${y0 + 6}" r="3" class="map-node-turma-dot" />` : ''}
     </g>
   `;
@@ -533,24 +553,24 @@ function renderSchematicSvg(turmaPlaceIds: Set<string>): string {
       aria-label="Mapa esquemático do Campus do Pici da UFC"
     >
       <!-- Zonas setoriais sutis -->
-      <rect x="48" y="218" width="445" height="365" rx="12" class="map-zone" />
+      <rect x="44" y="216" width="465" height="368" rx="12" class="map-zone" />
       <text x="64" y="242" class="map-zone-label">Centro de Ciências (CC)</text>
 
-      <rect x="545" y="88" width="355" height="260" rx="12" class="map-zone" />
-      <text x="562" y="110" class="map-zone-label">Centro de Tecnologia (CT)</text>
+      <rect x="545" y="88" width="358" height="278" rx="12" class="map-zone" />
+      <text x="564" y="114" class="map-zone-label">Centro de Tecnologia (CT)</text>
 
-      <rect x="245" y="88" width="285" height="175" rx="12" class="map-zone" />
-      <text x="262" y="110" class="map-zone-label">Serviços e Convivência</text>
+      <rect x="245" y="88" width="286" height="202" rx="12" class="map-zone" />
+      <text x="262" y="114" class="map-zone-label">Serviços e Convivência</text>
 
       <!-- Vias principais do Campus do Pici -->
       <path d="M 36 46 L 944 46" class="map-road" />
-      <text x="64" y="34" class="map-road-label">Av. Mister Hull</text>
+      <text x="64" y="32" class="map-road-label">Av. Mister Hull</text>
 
       <path d="M 928 46 L 928 588" class="map-road" />
-      <text x="952" y="340" text-anchor="middle" transform="rotate(-90 952 340)" class="map-road-label">Av. Humberto Monte</text>
+      <text x="958" y="340" text-anchor="middle" transform="rotate(-90 958 340)" class="map-road-label">Av. Humberto Monte</text>
 
       <path d="M 48 302 L 518 302 Q 552 302 558 258 L 558 148 Q 558 76 626 76 L 928 76" class="map-road-central" />
-      <text x="308" y="290" class="map-road-label">Via Central do Pici</text>
+      <text x="268" y="324" class="map-road-label">Via Central do Pici</text>
 
       <!-- Blocos e Serviços -->
       ${CAMPUS_PICI_PLACES.map((place) => renderSvgNode(place, turmaPlaceIds.has(place.id))).join('')}
@@ -578,7 +598,7 @@ export function renderCampusMapModalHtml(turmaPlaceIds: Set<string> = new Set())
                   type="search"
                   id="campus-map-search"
                   class="campus-map-search-input"
-                  placeholder="Buscar bloco, departamento ou serviço…"
+                  placeholder="Buscar bloco ou serviço..."
                   aria-label="Buscar bloco, departamento ou serviço no Campus do Pici"
                   autocomplete="off"
                 />
