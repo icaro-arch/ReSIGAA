@@ -1,9 +1,48 @@
 /**
  * Renderização do roteiro diário (timeline + intervalos livres) e helpers auxiliares do Portal.
  */
-import { getCustomEventsForDate, timeToMinutes, toIsoDate } from '@/src/core/course-meta';
+import {
+  formatLocationDisplay,
+  getAvaDeadlinesForDate,
+  getCustomEventsForDate,
+  timeToMinutes,
+  toIsoDate,
+} from '@/src/core/course-meta';
 import { escHtml, ICONS, toTitleCase } from '@/src/ui/design-tokens';
 import type { PortalMenuItem, TurmaItem, Weekday } from '../parser';
+
+export { formatLocationDisplay };
+
+export const SESSION_WARNING_THRESHOLD_SEC = 300;
+
+export function parseSessionSeconds(raw: string): number | null {
+  const trimmed = raw.replace(/\s+/g, ' ').trim();
+  if (!trimmed || trimmed === '--:--') return null;
+  if (/sess[aã]o\s+expirada/i.test(trimmed)) return 0;
+
+  const clean = trimmed.replace(/\s+/g, '');
+  const hms = /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(clean);
+  if (hms) {
+    return Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
+  }
+  // No SIGAA real (#spanRelogio / Relogio.init(90)), o formato de 2 blocos é HH:MM
+  const hm = /^(\d{1,3}):(\d{2})$/.exec(clean);
+  if (hm) {
+    return Number(hm[1]) * 3600 + Number(hm[2]) * 60;
+  }
+  return null;
+}
+
+export function formatSessionCountdown(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  if (hrs > 0) {
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
 
 export function initials(name: string): string {
   const parts = name.replace(/\[|\]/g, '').trim().split(/\s+/).filter(Boolean);
@@ -22,67 +61,6 @@ export function shortUserName(name: string): string {
     return `${parts[0]} ${parts[1]} ${parts[2]}`;
   }
   return `${parts[0]} ${parts[1]}`;
-}
-
-function formatRoomPart(part: string): string {
-  const clean = part.replace(/\s+/g, ' ').trim();
-  const blockSlash = /^(\d{3})\s*\/\s*(.+)$/.exec(clean);
-  if (blockSlash) {
-    const block = blockSlash[1]!;
-    const roomRaw = blockSlash[2]!.trim();
-    const room = /^\d+$/.test(roomRaw) ? `Sala ${roomRaw}` : roomRaw;
-    return `Bloco ${block} · ${room}`;
-  }
-  const blockSpaceSala = /^(Bloco\s+\d{3})\s+(Sala\s+.+)$/i.exec(clean);
-  if (blockSpaceSala) {
-    return `${blockSpaceSala[1]} · ${blockSpaceSala[2]}`;
-  }
-  return clean.replace(/\s+-\s+/g, ' · ');
-}
-
-export function formatLocationDisplay(raw: string, activeDay?: Weekday): string {
-  const clean = raw.replace(/\s+/g, ' ').trim();
-  if (!clean) return 'Local a definir';
-
-  // Ex.: "Bloco 707 - SEG: Sala 15/QUA: Sala 44"
-  const prefixedMulti = /^(.+?)\s+-\s+((?:SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-].+)$/i.exec(clean);
-  if (prefixedMulti) {
-    const prefix = formatRoomPart(prefixedMulti[1]!);
-    const rest = prefixedMulti[2]!;
-    const dayChunks = Array.from(
-      rest.matchAll(/\b(SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-]\s*([^/]+?)(?=\s*\/?\s*\b(?:SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-]|$)/gi),
-    );
-    if (dayChunks.length) {
-      if (activeDay) {
-        const match = dayChunks.find((m) => m[1]!.toUpperCase() === activeDay);
-        if (match) {
-          return `${prefix} · ${formatRoomPart(match[2]!.replace(/\/$/, ''))}`;
-        }
-      }
-      const joined = dayChunks
-        .map((m) => `${formatRoomPart(m[2]!.replace(/\/$/, ''))} (${m[1]!.toUpperCase()})`)
-        .join(' / ');
-      return `${prefix} · ${joined}`;
-    }
-  }
-
-  // Ex.: "Seg- 717/LACT 1 Qua - 707/32"
-  const multiDayPairs = Array.from(
-    clean.matchAll(/\b(SEG|TER|QUA|QUI|SEX|SAB)\s*[-:]\s*(.+?)(?=\s+\b(?:SEG|TER|QUA|QUI|SEX|SAB)\s*[-:]|$)/gi),
-  );
-  if (multiDayPairs.length) {
-    if (activeDay) {
-      const match = multiDayPairs.find((m) => m[1]!.toUpperCase() === activeDay);
-      if (match) {
-        return formatRoomPart(match[2]!);
-      }
-    }
-    return multiDayPairs
-      .map((m) => `${formatRoomPart(m[2]!)} (${m[1]!.toUpperCase()})`)
-      .join(' / ');
-  }
-
-  return formatRoomPart(clean);
 }
 
 export function findMenuByKeywords(items: PortalMenuItem[], keywords: string[]): PortalMenuItem | undefined {
@@ -110,6 +88,7 @@ export function renderDailyTimeline(
   now: Date,
 ): string {
   const customEvents = getCustomEventsForDate(targetDate, day);
+  const avaDeadlines = getAvaDeadlinesForDate(targetDate, turmas);
   const items = [
     ...turmas.flatMap((t) =>
       t.slots
@@ -169,7 +148,7 @@ function findNextScheduledClass(day: Weekday, turmas: TurmaItem[]): { day: Weekd
   return null;
 }
 
-  if (!items.length) {
+  if (!items.length && !avaDeadlines.length) {
     const nextClass = findNextScheduledClass(day, turmas);
     const nextHtml = nextClass
       ? `<span style="font-size:var(--fs-xs);color:var(--text-muted);">Próxima aula: <strong style="color:var(--text-secondary);font-weight:600;">${escHtml(DAY_DISPLAY[nextClass.day])} ${escHtml(nextClass.inicio)}–${escHtml(nextClass.fim)} · ${escHtml(nextClass.nome)}</strong></span>`
@@ -278,6 +257,34 @@ function findNextScheduledClass(day: Weekday, turmas: TurmaItem[]): { day: Weekd
         </div>
       `);
     }
+  }
+
+  const turmaByCode = new Map<string, TurmaItem>();
+  for (const t of turmas) {
+    turmaByCode.set(t.codigoDisciplina.trim().toUpperCase(), t);
+  }
+
+  for (const dl of avaDeadlines) {
+    const matchedTurma = turmaByCode.get(dl.codigo.trim().toUpperCase());
+    const courseTag = dl.courseName ? `${dl.codigo} · ${toTitleCase(dl.courseName)}` : dl.codigo;
+    const kindLabel = dl.source === 'avaliacao' ? 'Avaliação AVA' : 'Prazo AVA';
+    htmlParts.push(`
+      <div
+        class="timeline-slot is-ava-deadline ${matchedTurma ? 'is-clickable' : ''}"
+        ${matchedTurma ? `role="link" tabindex="0" data-open-turma="${escHtml(matchedTurma.idTurma)}" aria-label="Abrir AVA de ${escHtml(courseTag)}"` : ''}
+        data-ava-deadline="${escHtml(dl.codigo)}"
+      >
+        <div class="slot-left">
+          <span class="slot-time mono">${escHtml(dl.timeLabel || dl.dateLabel || 'Prazo')}</span>
+          <span class="slot-sep" aria-hidden="true">·</span>
+          <span class="slot-title">${escHtml(dl.title)}</span>
+          <span class="ava-deadline-tag">${escHtml(courseTag)}</span>
+        </div>
+        <div class="slot-right">
+          <span class="slot-deadline-kind">${escHtml(kindLabel)}</span>
+        </div>
+      </div>
+    `);
   }
 
   return `<div class="timeline-list">${htmlParts.join('')}</div>`;

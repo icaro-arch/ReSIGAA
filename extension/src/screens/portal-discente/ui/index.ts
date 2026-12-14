@@ -5,14 +5,20 @@
 import {
   addCustomEvent,
   adjustCourseAttendance,
+  applyOfficialAttendance,
   computeWorkload,
+  exportLocalBackupJson,
+  getAvaDeadlinesForDate,
+  getCourseAttendance,
   getCustomEventsForDate,
+  importLocalBackup,
   inferCourseMeta,
   removeCustomEvent,
   resetCourseAttendanceOffset,
   setPendingAvaNotice,
   toIsoDate,
 } from '@/src/core/course-meta';
+import { downloadScheduleIcs, downloadTextFile } from '@/src/core/ics-export';
 import { openTurmaVirtual, triggerClick, triggerPortalMenu } from '@/src/core/jsf-bridge';
 import {
   fetchRuCardapio,
@@ -33,7 +39,13 @@ import { setupMenuDrawerAndSearch } from './menu-controls';
 import { setupNewsPopover } from './news-popover';
 import { renderRuHubBody } from './ru-view';
 import { renderPortalShell } from './template';
-import { findMenuByKeywords, renderDailyTimeline } from './timeline';
+import {
+  findMenuByKeywords,
+  formatSessionCountdown,
+  parseSessionSeconds,
+  renderDailyTimeline,
+  SESSION_WARNING_THRESHOLD_SEC,
+} from './timeline';
 import { JS_DAY_TO_WEEKDAY, renderTimetable, WEEKDAY_INDEX } from './timetable';
 
 const ALL_WEEKDAYS: readonly Weekday[] = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
@@ -53,6 +65,7 @@ interface PortalHubState {
 }
 
 const PORTAL_HUB_STATE = new WeakMap<ShadowRoot, PortalHubState>();
+const PORTAL_SESSION_TIMERS = new WeakMap<ShadowRoot, ReturnType<typeof setInterval>>();
 
 export function mountPortalDiscenteUI(
   doc: Document,
@@ -102,7 +115,8 @@ export function mountPortalDiscenteUI(
       const dateObj = getWeekDate(weekOffset, key);
       const hasClass =
         model.turmas.some((t) => t.slots.some((s) => s.dia === key)) ||
-        getCustomEventsForDate(dateObj, key).length > 0;
+        getCustomEventsForDate(dateObj, key).length > 0 ||
+        getAvaDeadlinesForDate(dateObj, model.turmas).length > 0;
       const isActive = key === selectedDay;
       return `
         <button type="button" class="day-pill ${isActive ? 'active' : ''} ${hasClass ? 'has-class' : ''}" data-day-btn="${key}" title="${escHtml(formatPtDate(dateObj))}">
@@ -182,7 +196,7 @@ export function mountPortalDiscenteUI(
         const target = e.target as HTMLElement | null;
         if (
           target?.closest(
-            '.attendance-controls, .att-count-btn, [data-att-reset], .snapshot-link, [data-open-notice], .loc-pill, .card-loc-btn, [data-open-map-location]',
+            '.attendance-controls, .att-count-btn, .att-sync-btn, [data-att-reset], [data-att-sync], .snapshot-link, [data-open-notice], .loc-pill, .card-loc-btn, [data-open-map-location]',
           )
         ) {
           return;
@@ -195,7 +209,7 @@ export function mountPortalDiscenteUI(
         const target = e.target as HTMLElement | null;
         if (
           target?.closest(
-            '.attendance-controls, .att-count-btn, [data-att-reset], .snapshot-link, [data-open-notice], .loc-pill, .card-loc-btn, [data-open-map-location]',
+            '.attendance-controls, .att-count-btn, .att-sync-btn, [data-att-reset], [data-att-sync], .snapshot-link, [data-open-notice], .loc-pill, .card-loc-btn, [data-open-map-location]',
           )
         ) {
           return;
@@ -222,7 +236,18 @@ export function mountPortalDiscenteUI(
     });
   });
 
-  // Controle manual discreto de faltas (-2/+2 por aula) e reset dentro dos cards de turma
+  // Controle manual discreto de faltas (-2/+2 por aula), reset e sincronização oficial opcional
+  function bindSyncButton(btn: HTMLElement) {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const code = btn.getAttribute('data-att-sync');
+      if (!code) return;
+      const row = btn.closest<HTMLElement>('[data-att-card]');
+      const fallbackMax = Number(row?.getAttribute('data-att-max') || '16');
+      applyAttendanceRowUpdate(row, applyOfficialAttendance(code, fallbackMax));
+    });
+  }
+
   function applyAttendanceRowUpdate(row: HTMLElement | null, view: ReturnType<typeof adjustCourseAttendance>) {
     if (!row) return;
     row.classList.remove('is-ok', 'is-warn', 'is-danger');
@@ -239,7 +264,31 @@ export function mountPortalDiscenteUI(
       resetEl.classList.toggle('is-resettable', canReset);
       resetEl.title = canReset ? 'Clique para zerar faltas' : 'Faltas em horas-aula (limite de 25%)';
     }
+
+    const metaRow = row.querySelector<HTMLElement>('.attendance-meta-row');
+    const existingSyncBtn = row.querySelector<HTMLElement>('[data-att-sync]');
+    if (view.hasOfficialDiff && view.officialFaltas !== null) {
+      const label = `AVA: ${view.officialFaltas}h · Sincronizar`;
+      if (existingSyncBtn) {
+        existingSyncBtn.textContent = label;
+        existingSyncBtn.title = `Sincronizar faltas registradas no AVA (${view.officialFaltas}h)`;
+      } else if (metaRow) {
+        const code = row.getAttribute('data-att-card') ?? '';
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'att-sync-btn';
+        btn.setAttribute('data-att-sync', code);
+        btn.title = `Sincronizar faltas registradas no AVA (${view.officialFaltas}h)`;
+        btn.textContent = label;
+        bindSyncButton(btn);
+        metaRow.appendChild(btn);
+      }
+    } else if (existingSyncBtn) {
+      existingSyncBtn.remove();
+    }
   }
+
+  shadow.querySelectorAll<HTMLElement>('[data-att-sync]').forEach(bindSyncButton);
 
   shadow.querySelectorAll<HTMLElement>('[data-att-dec], [data-att-inc]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -306,7 +355,8 @@ export function mountPortalDiscenteUI(
       const dateObj = getWeekDate(weekOffset, key);
       const hasClass =
         model.turmas.some((t) => t.slots.some((s) => s.dia === key)) ||
-        getCustomEventsForDate(dateObj, key).length > 0;
+        getCustomEventsForDate(dateObj, key).length > 0 ||
+        getAvaDeadlinesForDate(dateObj, model.turmas).length > 0;
       btn.classList.toggle('active', key === selectedDay);
       btn.classList.toggle('has-class', hasClass);
       btn.title = formatPtDate(dateObj);
@@ -393,7 +443,10 @@ export function mountPortalDiscenteUI(
     if (hubMode === 'day') {
       hubBody.innerHTML = renderDailyTimeline(selectedDay, selectedDate, model.turmas, colorMap, now);
     } else {
-      hubBody.innerHTML = renderTimetable(model.turmas, colorMap);
+      hubBody.innerHTML = renderTimetable(model.turmas, colorMap, { showExportIcs: true });
+      hubBody.querySelector('#btn-export-ics')?.addEventListener('click', () => {
+        downloadScheduleIcs(model.turmas, { semesterLabel: model.student.semestreAtual });
+      });
     }
     bindTurmaTriggers(hubBody);
     bindEventDeleteTriggers(hubBody);
@@ -679,6 +732,99 @@ export function mountPortalDiscenteUI(
     onCloseNewsPopover: () => newsPopover.close(),
     minhaBibliotecaUrl: model.minhaBibliotecaUrl,
   });
+
+  // Backup local JSON (#user-popover)
+  const backupStatusEl = shadow.getElementById('backup-status');
+  const backupFileInput = shadow.getElementById('backup-file-input') as HTMLInputElement | null;
+
+  function showBackupStatus(msg: string, isError = false) {
+    if (!backupStatusEl) return;
+    backupStatusEl.hidden = false;
+    backupStatusEl.classList.toggle('is-error', isError);
+    backupStatusEl.textContent = msg;
+  }
+
+  shadow.getElementById('btn-export-backup')?.addEventListener('click', () => {
+    const json = exportLocalBackupJson();
+    downloadTextFile(`resigaa-backup-${toIsoDate(new Date())}.json`, json, 'application/json;charset=utf-8');
+    showBackupStatus('Backup JSON exportado.');
+  });
+
+  shadow.getElementById('btn-import-backup')?.addEventListener('click', () => {
+    backupFileInput?.click();
+  });
+
+  backupFileInput?.addEventListener('change', async () => {
+    const file = backupFileInput.files?.[0];
+    if (!file) return;
+    try {
+      const rawText = typeof file.text === 'function' ? await file.text() : await new Response(file).text();
+      const result = importLocalBackup(rawText);
+      if (!result.ok) {
+        showBackupStatus(`Falha ao importar: ${result.error}`, true);
+        return;
+      }
+      updateHubView();
+      shadow.querySelectorAll<HTMLElement>('[data-att-card]').forEach((row) => {
+        const code = row.getAttribute('data-att-card');
+        if (!code) return;
+        const fallbackMax = Number(row.getAttribute('data-att-max') || '16');
+        applyAttendanceRowUpdate(row, getCourseAttendance(code, fallbackMax));
+      });
+      const { customEvents, favoriteNews, attendance, topicsDone } = result.counts;
+      showBackupStatus(
+        `Backup restaurado (${customEvents} eventos, ${favoriteNews} avisos, ${attendance} faltas, ${topicsDone} tópicos).`,
+      );
+    } catch {
+      showBackupStatus('Não foi possível ler o arquivo selecionado.', true);
+    } finally {
+      backupFileInput.value = '';
+    }
+  });
+
+  // Countdown leve da sessão SIGAA (#spanRelogio)
+  const prevTimer = PORTAL_SESSION_TIMERS.get(shadow);
+  if (prevTimer !== undefined) {
+    clearInterval(prevTimer);
+    PORTAL_SESSION_TIMERS.delete(shadow);
+  }
+  const initialSessionSec = parseSessionSeconds(model.student.tempoSessao);
+  const popoverTimerEl = shadow.getElementById('user-session-timer');
+  const warningBarEl = shadow.getElementById('session-warning-bar');
+  const warningTextEl = shadow.getElementById('session-warning-text');
+
+  if (initialSessionSec !== null) {
+    const targetEndMs = Date.now() + initialSessionSec * 1000;
+    const renderCountdown = () => {
+      const rem = Math.max(0, Math.ceil((targetEndMs - Date.now()) / 1000));
+      const formatted = formatSessionCountdown(rem);
+      if (popoverTimerEl) popoverTimerEl.textContent = formatted;
+      if (warningBarEl) warningBarEl.hidden = !(rem < SESSION_WARNING_THRESHOLD_SEC);
+      if (warningTextEl) {
+        warningTextEl.textContent =
+          rem === 0
+            ? 'Sessão do SIGAA expirada — recarregue a página ou faça login novamente.'
+            : `Sessão do SIGAA expira em ${formatted}.`;
+      }
+      return rem;
+    };
+
+    if (initialSessionSec > 0) {
+      const intervalId = setInterval(() => {
+        if (!shadow.host.isConnected) {
+          clearInterval(intervalId);
+          PORTAL_SESSION_TIMERS.delete(shadow);
+          return;
+        }
+        const rem = renderCountdown();
+        if (rem <= 0) {
+          clearInterval(intervalId);
+          PORTAL_SESSION_TIMERS.delete(shadow);
+        }
+      }, 1000);
+      PORTAL_SESSION_TIMERS.set(shadow, intervalId);
+    }
+  }
 
   // Atalhos rápidos
   shadow.querySelectorAll<HTMLElement>('[data-quick-idx]').forEach((btn) => {

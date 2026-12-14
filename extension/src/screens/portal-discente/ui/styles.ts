@@ -1204,6 +1204,82 @@ export const PORTAL_CSS = /* css */ `
     color: var(--danger);
   }
 
+  .passport-session {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-low);
+    border: 1px solid var(--border);
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+  }
+
+  .passport-session .svg-ico {
+    width: 13px;
+    height: 13px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .passport-session strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .passport-backup-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.42rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .passport-backup-bar .btn {
+    justify-content: center;
+    font-weight: 500;
+    font-size: var(--fs-xs);
+    min-height: 32px;
+    padding: 0.34rem 0.55rem;
+  }
+
+  .passport-backup-status {
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+    line-height: 1.35;
+    padding: 0.35rem 0.55rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-low);
+    border: 1px solid var(--border);
+  }
+
+  .passport-backup-status.is-error {
+    color: var(--danger);
+    border-color: var(--danger);
+    background: var(--danger-container);
+  }
+
+  .session-warning-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: var(--radius-sm);
+    background: var(--warning-soft);
+    border: 1px solid var(--warning);
+    color: var(--text-primary);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+  }
+
+  .session-warning-bar .svg-ico {
+    width: 14px;
+    height: 14px;
+    color: var(--warning);
+    flex-shrink: 0;
+  }
+
   /* Centered Main Container (1120px) */
   .container {
     max-width: 1120px;
@@ -1554,6 +1630,31 @@ export const PORTAL_CSS = /* css */ `
   .timeline-slot.is-imminent .slot-state {
     color: var(--warning);
     border-color: var(--warning);
+  }
+
+  .ava-deadline-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.45rem;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border);
+    background: var(--bg-surface-low);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .slot-deadline-kind {
+    font-family: var(--font-sans);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
   }
 
   .slot-right {
@@ -2229,6 +2330,14 @@ export const PORTAL_CSS = /* css */ `
     border-color: var(--border-strong);
   }
 
+  .attendance-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
   .attendance-hint {
     font-size: var(--fs-xs);
     color: var(--text-muted);
@@ -2237,6 +2346,113 @@ export const PORTAL_CSS = /* css */ `
 
   .attendance-row.is-danger .attendance-hint {
     color: var(--danger);
+  }
+
+  .att-sync-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0.16rem 0.5rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .att-sync-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--text-muted);
+  }
+
+  .tt-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.55rem;
+    flex-wrap: wrap;
+  }
+
+  .tt-toolbar-hint {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+
+  .tt-export-btn {
+    min-height: 32px;
+  }
+
+  .tt-deadlines-strip {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .tt-deadlines-title {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .tt-deadlines-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tt-deadline-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.42rem 0.25rem;
+    border-top: 1px solid var(--border);
+    font-size: var(--fs-xs);
+    min-width: 0;
+  }
+
+  .tt-deadline-item[role="link"] {
+    cursor: pointer;
+  }
+
+  .tt-deadline-item[role="link"]:hover {
+    background: var(--bg-hover);
+  }
+
+  .tt-deadline-date {
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .tt-deadline-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.42rem;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border);
+    background: var(--bg-surface-low);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    max-width: 210px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+  }
+
+  .tt-deadline-name {
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
   }
 
   /* Bottom Section: Coordination Notices & Timetable inside Agenda Modal */
@@ -2560,6 +2776,21 @@ export const PORTAL_CSS = /* css */ `
   .cal-chip:hover {
     background: var(--bg-hover);
   }
+
+  .cal-chip.is-ava-deadline,
+  .cal-chip.is-custom {
+    border: 1px solid var(--border);
+    background: var(--bg-surface-low);
+    color: var(--text-secondary);
+  }
+
+  .cal-chip.is-ava-deadline {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  .att-sync-btn:focus-visible,
+  .tt-deadline-item:focus-visible,
 
   .cat-btn:focus-visible,
   .cat-drawer-close:focus-visible,

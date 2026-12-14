@@ -12,7 +12,15 @@ import { decodeScheduleCode } from '@/src/core/schedule-decoder';
 import { escHtml, ICONS, toTitleCase, UFC_LOGO_SVG } from '@/src/ui/design-tokens';
 import type { PortalDiscenteModel, PortalMenuItem, Weekday } from '../parser';
 import { PORTAL_CSS } from './styles';
-import { formatLocationDisplay, initials, renderDailyTimeline, shortUserName } from './timeline';
+import {
+  formatLocationDisplay,
+  formatSessionCountdown,
+  initials,
+  parseSessionSeconds,
+  renderDailyTimeline,
+  SESSION_WARNING_THRESHOLD_SEC,
+  shortUserName,
+} from './timeline';
 import { summarizeSchedule } from './timetable';
 
 export interface PortalShellParams {
@@ -50,6 +58,14 @@ export function renderPortalShell(params: PortalShellParams): string {
 
   const fullUserName = toTitleCase(model.student.nome);
   const compactUserName = shortUserName(model.student.nome);
+  const sessionSec = parseSessionSeconds(model.student.tempoSessao);
+  const sessionFormatted =
+    sessionSec !== null ? formatSessionCountdown(sessionSec) : (model.student.tempoSessao || '--:--');
+  const sessionExpiring = sessionSec !== null && sessionSec < SESSION_WARNING_THRESHOLD_SEC;
+  const sessionWarningText =
+    sessionSec === 0
+      ? 'Sessão do SIGAA expirada — recarregue a página ou faça login novamente.'
+      : `Sessão do SIGAA expira em ${sessionFormatted}.`;
 
   return `
     <style>${PORTAL_CSS}</style>
@@ -209,6 +225,11 @@ export function renderPortalShell(params: PortalShellParams): string {
                 </div>
               </div>
 
+              <div class="passport-session" id="user-session-row">
+                ${ICONS.clock}
+                <span>Sessão SIGAA: <strong class="mono" id="user-session-timer">${escHtml(sessionFormatted)}</strong></span>
+              </div>
+
               <div class="passport-actions">
                 ${
                   model.actions.meusDadosPessoais
@@ -257,12 +278,23 @@ export function renderPortalShell(params: PortalShellParams): string {
                     : ''
                 }
               </div>
+
+              <div class="passport-backup-bar">
+                <button type="button" class="btn btn-sm" id="btn-export-backup">${ICONS.download}<span>Exportar backup</span></button>
+                <button type="button" class="btn btn-sm" id="btn-import-backup">${ICONS.upload}<span>Importar backup</span></button>
+                <input type="file" id="backup-file-input" accept="application/json,.json" hidden />
+              </div>
+              <div class="passport-backup-status" id="backup-status" role="status" aria-live="polite" hidden></div>
             </aside>
           </div>
         </div>
       </div>
 
       <main class="container">
+        <div class="session-warning-bar" id="session-warning-bar" role="status" aria-live="polite" ${sessionExpiring ? '' : 'hidden'}>
+          ${ICONS.clock}
+          <span id="session-warning-text">${escHtml(sessionWarningText)}</span>
+        </div>
         <div class="semester-pill"><span class="sem-dot"></span>Semestre ${escHtml(model.student.semestreAtual)}</div>
 
         <!-- 1. SCHEDULE HUB CARD -->
@@ -480,8 +512,20 @@ export function renderPortalShell(params: PortalShellParams): string {
                                 >${ICONS.plus}</button>
                               </div>
                             </div>
-                            <div class="attendance-hint" data-att-hint>
-                              ${escHtml(att.statusHint)}
+                            <div class="attendance-meta-row">
+                              <div class="attendance-hint" data-att-hint>
+                                ${escHtml(att.statusHint)}
+                              </div>
+                              ${
+                                att.hasOfficialDiff && att.officialFaltas !== null
+                                  ? `<button
+                                      type="button"
+                                      class="att-sync-btn"
+                                      data-att-sync="${escHtml(t.codigoDisciplina)}"
+                                      title="Sincronizar faltas registradas no AVA (${att.officialFaltas}h)"
+                                    >AVA: ${att.officialFaltas}h · Sincronizar</button>`
+                                  : ''
+                              }
                             </div>
                           </div>
                         </article>

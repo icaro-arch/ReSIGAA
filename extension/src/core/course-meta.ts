@@ -2,8 +2,13 @@
  * Metadados inferidos de disciplinas da UFC (departamento/área e carga horária)
  * e cache progressivo local do AVA (armazenado apenas localmente no navegador).
  */
+import {
+  type FavoriteNoticiaItem,
+  loadFavoriteNoticiasSync,
+  saveFavoriteNoticias,
+} from '@/src/core/portal-noticias';
 import type { AvaBoletimAvaliacao, AvaModel } from '@/src/screens/ava/parser';
-import type { ScheduleSlot, Weekday } from '@/src/screens/portal-discente/parser';
+import type { ScheduleSlot, TurmaItem, Weekday } from '@/src/screens/portal-discente/parser';
 
 export type CourseFilterKey = 'computacao' | 'matematica' | 'fisica' | 'engenharia' | 'outros';
 export type CourseTone = 'amber' | 'jade' | 'coral' | 'gold' | 'teal';
@@ -25,13 +30,24 @@ export interface CourseWorkload {
   badgeLabel: string;
 }
 
+export interface AvaDeadlineItem {
+  title: string;
+  dateLabel: string;
+  isoDate?: string;
+  timeLabel?: string;
+  source?: 'atividade' | 'tarefa' | 'avaliacao';
+}
+
 export interface AvaCourseSnapshot {
   codigo: string;
+  nomeDisciplina?: string;
   ultimoMaterial?: string;
   proximaAtividade?: string;
   ultimoAviso?: string;
   ultimoAvisoData?: string;
   ultimoAvisoId?: string;
+  deadlines?: AvaDeadlineItem[];
+  officialFaltas?: number;
   topicosCount: number;
   materiaisCount: number;
   updatedAt: number;
@@ -41,6 +57,29 @@ const AVA_CACHE_KEY = 'sigaa_nocturne_ava_cache_v1';
 const TOPICS_DONE_KEY = 'sigaa_nocturne_topics_done_v1';
 const ATTENDANCE_KEY = 'sigaa_attendance_v1';
 const GRADE_CALC_KEY = 'sigaa_grade_calc_v1';
+export const PORTAL_NEWS_FAVORITES = 'sigaa_portal_noticias_favs_v1';
+export const LOCAL_BACKUP_SCHEMA = 'resigaa.local-backup';
+export const LOCAL_BACKUP_VERSION = 1;
+
+/**
+ * Serializa JSON com segurança mesmo quando o Prototype.js legado do SIGAA
+ * sobrescreve `Array.prototype.toJSON`.
+ */
+export function safeJsonStringify(value: unknown, space?: number): string {
+  const arrProto = Array.prototype as unknown as { toJSON?: unknown };
+  if (typeof arrProto.toJSON === 'function') {
+    const origToJson = arrProto.toJSON;
+    try {
+      delete arrProto.toJSON;
+      return JSON.stringify(value, null, space);
+    } catch {
+      /* segue para fallback padrão */
+    } finally {
+      arrProto.toJSON = origToJson;
+    }
+  }
+  return JSON.stringify(value, null, space);
+}
 
 export function inferCourseMeta(codigoDisciplina: string, nomeDisciplina = ''): CourseMeta {
   const code = codigoDisciplina.trim().toUpperCase();
@@ -143,12 +182,75 @@ export function computeWorkload(slots: ScheduleSlot[]): CourseWorkload {
   };
 }
 
+function formatRoomPart(part: string): string {
+  const clean = part.replace(/\s+/g, ' ').trim();
+  const blockSlash = /^(\d{3})\s*\/\s*(.+)$/.exec(clean);
+  if (blockSlash) {
+    const block = blockSlash[1]!;
+    const roomRaw = blockSlash[2]!.trim();
+    const room = /^\d+$/.test(roomRaw) ? `Sala ${roomRaw}` : roomRaw;
+    return `Bloco ${block} · ${room}`;
+  }
+  const blockSpaceSala = /^(Bloco\s+\d{3})\s+(Sala\s+.+)$/i.exec(clean);
+  if (blockSpaceSala) {
+    return `${blockSpaceSala[1]} · ${blockSpaceSala[2]}`;
+  }
+  return clean.replace(/\s+-\s+/g, ' · ');
+}
+
+export function formatLocationDisplay(raw: string, activeDay?: Weekday): string {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  if (!clean) return 'Local a definir';
+
+  // Ex.: "Bloco 707 - SEG: Sala 15/QUA: Sala 44"
+  const prefixedMulti = /^(.+?)\s+-\s+((?:SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-].+)$/i.exec(clean);
+  if (prefixedMulti) {
+    const prefix = formatRoomPart(prefixedMulti[1]!);
+    const rest = prefixedMulti[2]!;
+    const dayChunks = Array.from(
+      rest.matchAll(/\b(SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-]\s*([^/]+?)(?=\s*\/?\s*\b(?:SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-]|$)/gi),
+    );
+    if (dayChunks.length) {
+      if (activeDay) {
+        const match = dayChunks.find((m) => m[1]!.toUpperCase() === activeDay);
+        if (match) {
+          return `${prefix} · ${formatRoomPart(match[2]!.replace(/\/$/, ''))}`;
+        }
+      }
+      const joined = dayChunks
+        .map((m) => `${formatRoomPart(m[2]!.replace(/\/$/, ''))} (${m[1]!.toUpperCase()})`)
+        .join(' / ');
+      return `${prefix} · ${joined}`;
+    }
+  }
+
+  // Ex.: "Seg- 717/LACT 1 Qua - 707/32"
+  const multiDayPairs = Array.from(
+    clean.matchAll(/\b(SEG|TER|QUA|QUI|SEX|SAB)\s*[-:]\s*(.+?)(?=\s+\b(?:SEG|TER|QUA|QUI|SEX|SAB)\s*[-:]|$)/gi),
+  );
+  if (multiDayPairs.length) {
+    if (activeDay) {
+      const match = multiDayPairs.find((m) => m[1]!.toUpperCase() === activeDay);
+      if (match) {
+        return formatRoomPart(match[2]!);
+      }
+    }
+    return multiDayPairs
+      .map((m) => `${formatRoomPart(m[2]!)} (${m[1]!.toUpperCase()})`)
+      .join(' / ');
+  }
+
+  return formatRoomPart(clean);
+}
+
 function readJsonMap<T>(key: string): Record<string, T> {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, T>) : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, T>)
+      : {};
   } catch {
     return {};
   }
@@ -156,7 +258,7 @@ function readJsonMap<T>(key: string): Record<string, T> {
 
 function writeJsonMap<T>(key: string, data: Record<string, T>) {
   try {
-    localStorage.setItem(key, JSON.stringify(data));
+    localStorage.setItem(key, safeJsonStringify(data));
   } catch {
     /* ignore storage quota / restricted context */
   }
@@ -179,7 +281,82 @@ function formatShortBrDate(raw: string): string | undefined {
   return m ? m[1] : undefined;
 }
 
-export function saveAvaSnapshot(model: AvaModel): void {
+function parseDeadlineDateParts(
+  rawDate: string,
+  existingIso?: string,
+  fallbackYear = new Date().getFullYear(),
+): { isoDate?: string; dateLabel: string; timeLabel?: string } {
+  const trimmed = rawDate.replace(/\s+/g, ' ').trim();
+  const timeMatch = /(\d{2}:\d{2})/.exec(trimmed);
+  const timeLabel = timeMatch?.[1];
+
+  if (existingIso && /^\d{4}-\d{2}-\d{2}$/.test(existingIso)) {
+    return {
+      isoDate: existingIso,
+      dateLabel: trimmed || existingIso,
+      timeLabel,
+    };
+  }
+
+  const isoDirect = /(\d{4})-(\d{2})-(\d{2})/.exec(trimmed);
+  if (isoDirect) {
+    return {
+      isoDate: `${isoDirect[1]}-${isoDirect[2]}-${isoDirect[3]}`,
+      dateLabel: trimmed,
+      timeLabel,
+    };
+  }
+
+  const br = /(\d{2})\/(\d{2})(?:\/(\d{2,4}))?/.exec(trimmed);
+  if (!br) {
+    return { dateLabel: trimmed };
+  }
+  const day = Number(br[1]);
+  const month = Number(br[2]);
+  const rawYear = br[3];
+  const year = rawYear
+    ? rawYear.length === 2
+      ? 2000 + Number(rawYear)
+      : Number(rawYear)
+    : fallbackYear;
+  const check = new Date(year, month - 1, day);
+  if (check.getFullYear() !== year || check.getMonth() !== month - 1 || check.getDate() !== day) {
+    return { dateLabel: trimmed };
+  }
+  const isoDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return {
+    isoDate,
+    dateLabel: trimmed || `${br[1]}/${br[2]}/${year}`,
+    timeLabel,
+  };
+}
+
+function normalizeDeadlines(items: AvaDeadlineItem[]): AvaDeadlineItem[] {
+  const out: AvaDeadlineItem[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const title = item.title.replace(/\s+/g, ' ').trim();
+    if (!title) continue;
+    const parsed = parseDeadlineDateParts(item.dateLabel, item.isoDate);
+    const dateKey = parsed.isoDate ?? parsed.dateLabel;
+    if (!dateKey) continue;
+    const dedupKey = `${dateKey}::${title.toLowerCase()}`;
+    if (seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+    out.push({
+      title,
+      dateLabel: parsed.dateLabel || parsed.isoDate || '',
+      isoDate: parsed.isoDate,
+      timeLabel: item.timeLabel ?? parsed.timeLabel,
+      source: item.source,
+    });
+  }
+  return out
+    .sort((a, b) => (a.isoDate ?? '9999-99-99').localeCompare(b.isoDate ?? '9999-99-99'))
+    .slice(0, 30);
+}
+
+export function saveAvaSnapshot(model: AvaModel, extraDeadlines?: AvaDeadlineItem[]): void {
   const codigo = model.codigoDisciplina.trim().toUpperCase();
   if (!codigo || codigo === 'AVA') return;
 
@@ -203,12 +380,22 @@ export function saveAvaSnapshot(model: AvaModel): void {
     }
   }
 
-  if (!proximaAtividade && model.atividadesRecentes.length) {
-    const realAct = model.atividadesRecentes.find(
-      (a) => !/^nova not[ií]cia cadastrada$/i.test(a.descricao.trim()),
-    );
-    if (realAct) {
-      proximaAtividade = `${realAct.data ? `${realAct.data} · ` : ''}${realAct.descricao}`;
+  const extractedDeadlines: AvaDeadlineItem[] = [];
+  for (const act of model.atividadesRecentes) {
+    const desc = act.descricao.replace(/\s+/g, ' ').trim();
+    if (!desc || /^nova not[ií]cia cadastrada$/i.test(desc)) continue;
+    if (!proximaAtividade) {
+      proximaAtividade = `${act.data ? `${act.data} · ` : ''}${desc}`;
+    }
+    const parsed = parseDeadlineDateParts(act.data || desc);
+    if (parsed.isoDate) {
+      extractedDeadlines.push({
+        title: desc,
+        dateLabel: parsed.dateLabel,
+        isoDate: parsed.isoDate,
+        timeLabel: parsed.timeLabel,
+        source: /avalia|prova|exame/i.test(desc) ? 'avaliacao' : 'atividade',
+      });
     }
   }
 
@@ -222,14 +409,30 @@ export function saveAvaSnapshot(model: AvaModel): void {
   const existing = readJsonMap<AvaCourseSnapshot>(AVA_CACHE_KEY);
   const prev = existing[codigo];
 
+  const mergedDeadlines = normalizeDeadlines([
+    ...(extraDeadlines ?? []),
+    ...extractedDeadlines,
+    ...(prev?.deadlines ?? []),
+  ]);
+
+  const officialFaltas =
+    model.frequencia && Number.isFinite(model.frequencia.totalFaltas)
+      ? Math.round(model.frequencia.totalFaltas)
+      : model.boletim && model.boletim.faltas !== null && Number.isFinite(model.boletim.faltas)
+        ? Math.round(model.boletim.faltas)
+        : prev?.officialFaltas;
+
   // Preserva campos já sincronizados caso esteja em uma subpágina sem tópicos visíveis
   const nextSnapshot: AvaCourseSnapshot = {
     codigo,
+    nomeDisciplina: model.nomeDisciplina || prev?.nomeDisciplina,
     ultimoMaterial: ultimoMaterial ?? prev?.ultimoMaterial,
     proximaAtividade: proximaAtividade ?? prev?.proximaAtividade,
     ultimoAviso: ultimoAviso ?? prev?.ultimoAviso,
     ultimoAvisoData: ultimoAviso ? ultimoAvisoData : prev?.ultimoAvisoData,
     ultimoAvisoId: ultimoAviso ? ultimoAvisoId : prev?.ultimoAvisoId,
+    deadlines: mergedDeadlines.length ? mergedDeadlines : prev?.deadlines,
+    officialFaltas,
     topicosCount: model.topicos.length || prev?.topicosCount || 0,
     materiaisCount: materiaisCount || prev?.materiaisCount || 0,
     updatedAt: Date.now(),
@@ -247,6 +450,44 @@ export function saveAvaSnapshot(model: AvaModel): void {
   } else if (model.boletim && model.boletim.faltas !== null) {
     syncCourseAttendanceFromAva(codigo, model.boletim.faltas, null);
   }
+}
+
+export interface AvaScheduledDeadline extends AvaDeadlineItem {
+  codigo: string;
+  courseName?: string;
+}
+
+export function getAllAvaDeadlines(turmas: TurmaItem[] = []): AvaScheduledDeadline[] {
+  const snapshots = readJsonMap<AvaCourseSnapshot>(AVA_CACHE_KEY);
+  const courseNameByCode = new Map<string, string>();
+  for (const t of turmas) {
+    courseNameByCode.set(t.codigoDisciplina.trim().toUpperCase(), t.nomeDisciplina);
+  }
+
+  const out: AvaScheduledDeadline[] = [];
+  for (const snap of Object.values(snapshots)) {
+    if (!snap || !Array.isArray(snap.deadlines)) continue;
+    const code = snap.codigo.trim().toUpperCase();
+    const courseName = courseNameByCode.get(code) ?? snap.nomeDisciplina;
+    for (const dl of snap.deadlines) {
+      if (!dl || !dl.title) continue;
+      out.push({
+        ...dl,
+        codigo: code,
+        courseName,
+      });
+    }
+  }
+
+  return out.sort((a, b) => (a.isoDate ?? '9999-99-99').localeCompare(b.isoDate ?? '9999-99-99'));
+}
+
+export function getAvaDeadlinesForDate(
+  date: Date,
+  turmas: TurmaItem[] = [],
+): AvaScheduledDeadline[] {
+  const iso = toIsoDate(date);
+  return getAllAvaDeadlines(turmas).filter((dl) => dl.isoDate === iso);
 }
 
 export interface PendingAvaNotice {
@@ -269,7 +510,7 @@ export function setPendingAvaNotice(codigoDisciplina: string, noticeId?: string,
       noticeTitle: noticeTitle || undefined,
       createdAt: Date.now(),
     };
-    localStorage.setItem(PENDING_AVA_NOTICE_KEY, JSON.stringify(payload));
+    localStorage.setItem(PENDING_AVA_NOTICE_KEY, safeJsonStringify(payload));
   } catch {
     /* ignore */
   }
@@ -358,7 +599,7 @@ export function getCustomEvents(): CustomScheduleEvent[] {
 
 function saveCustomEvents(events: CustomScheduleEvent[]): void {
   try {
-    localStorage.setItem(CUSTOM_EVENTS_KEY, JSON.stringify(events));
+    localStorage.setItem(CUSTOM_EVENTS_KEY, safeJsonStringify(events));
   } catch {
     /* ignore */
   }
@@ -395,6 +636,7 @@ export interface CourseAttendanceRecord {
   avaFaltas: number | null;
   avaMaxFaltas: number | null;
   manualOffset: number;
+  pendingOfficialFaltas?: number | null;
   updatedAt: number;
 }
 
@@ -408,6 +650,8 @@ export interface CourseAttendanceView {
   statusHint: string;
   avaFaltas: number | null;
   manualOffset: number;
+  officialFaltas: number | null;
+  hasOfficialDiff: boolean;
   ratio: number;
   level: 'ok' | 'warn' | 'danger';
 }
@@ -447,6 +691,7 @@ function buildAttendanceHint(
 function toAttendanceView(
   rec: CourseAttendanceRecord | undefined,
   fallbackMaxFaltas: number,
+  snapshotOfficialFaltas: number | null = null,
 ): CourseAttendanceView {
   const safeFallback =
     Number.isFinite(fallbackMaxFaltas) && fallbackMaxFaltas > 0
@@ -472,6 +717,18 @@ function toAttendanceView(
   const totalFaltas = Math.min(maxAllowedTotal, unclampedTotal);
   const manualOffset = totalFaltas - base;
 
+  const rawOfficial = rec?.pendingOfficialFaltas ?? avaFaltas ?? snapshotOfficialFaltas;
+  const officialFaltas =
+    rawOfficial !== null &&
+    rawOfficial !== undefined &&
+    Number.isFinite(rawOfficial) &&
+    rawOfficial >= 0 &&
+    rawOfficial <= maxPlausibleCourseHours
+      ? Math.round(rawOfficial)
+      : null;
+  const hasOfficialDiff =
+    officialFaltas !== null && (officialFaltas !== totalFaltas || manualOffset !== 0);
+
   const ratio = maxFaltas > 0 ? Math.min(1, totalFaltas / maxFaltas) : 0;
   const pct = maxFaltas > 0 ? totalFaltas / maxFaltas : 0;
   const level: 'ok' | 'warn' | 'danger' =
@@ -482,6 +739,8 @@ function toAttendanceView(
     ...buildAttendanceHint(maxFaltas, totalFaltas),
     avaFaltas,
     manualOffset,
+    officialFaltas,
+    hasOfficialDiff,
     ratio,
     level,
   };
@@ -494,7 +753,12 @@ export function getCourseAttendance(
   const code = codigoDisciplina.trim().toUpperCase();
   if (!code) return toAttendanceView(undefined, fallbackMaxFaltas);
   const map = readJsonMap<CourseAttendanceRecord>(ATTENDANCE_KEY);
-  return toAttendanceView(map[code], fallbackMaxFaltas);
+  const snap = getAvaSnapshot(code);
+  const snapOfficial =
+    snap?.officialFaltas !== undefined && Number.isFinite(snap.officialFaltas)
+      ? Math.round(snap.officialFaltas)
+      : null;
+  return toAttendanceView(map[code], fallbackMaxFaltas, snapOfficial);
 }
 
 export function syncCourseAttendanceFromAva(
@@ -511,18 +775,91 @@ export function syncCourseAttendanceFromAva(
       ? Math.round(avaMaxFaltas)
       : (prev?.avaMaxFaltas ?? null);
   const maxPlausible = (nextMax ?? 40) * 4;
-  const nextAva =
+  const nextOfficial =
     avaFaltas !== null && Number.isFinite(avaFaltas) && avaFaltas >= 0 && avaFaltas <= maxPlausible
       ? Math.round(avaFaltas)
-      : (prev?.avaFaltas ?? null);
+      : null;
+
+  if (nextOfficial === null) {
+    if (nextMax !== (prev?.avaMaxFaltas ?? null)) {
+      map[code] = {
+        avaFaltas: prev?.avaFaltas ?? null,
+        avaMaxFaltas: nextMax,
+        manualOffset: Number.isFinite(prev?.manualOffset) ? Math.round(prev!.manualOffset) : 0,
+        pendingOfficialFaltas: prev?.pendingOfficialFaltas ?? null,
+        updatedAt: Date.now(),
+      };
+      writeJsonMap(ATTENDANCE_KEY, map);
+    }
+    return;
+  }
+
+  const prevOffset = Number.isFinite(prev?.manualOffset) ? Math.round(prev!.manualOffset) : 0;
+  const prevAva = prev?.avaFaltas ?? null;
+  const prevTotal = Math.max(0, (prevAva ?? 0) + prevOffset);
+  const hasPrevCount = prev !== undefined && (prevAva !== null || prevOffset !== 0);
+
+  // Nunca sobrescreve contagem manual ou divergente: guarda como pendência oficial para 1 clique
+  if (hasPrevCount && (prevOffset !== 0 || nextOfficial !== prevTotal)) {
+    map[code] = {
+      avaFaltas: prevAva,
+      avaMaxFaltas: nextMax,
+      manualOffset: prevOffset,
+      pendingOfficialFaltas: nextOfficial,
+      updatedAt: Date.now(),
+    };
+    writeJsonMap(ATTENDANCE_KEY, map);
+    return;
+  }
 
   map[code] = {
-    avaFaltas: nextAva,
+    avaFaltas: nextOfficial,
     avaMaxFaltas: nextMax,
-    manualOffset: Number.isFinite(prev?.manualOffset) ? Math.round(prev!.manualOffset) : 0,
+    manualOffset: 0,
+    pendingOfficialFaltas: null,
     updatedAt: Date.now(),
   };
   writeJsonMap(ATTENDANCE_KEY, map);
+}
+
+export function applyOfficialAttendance(
+  codigoDisciplina: string,
+  fallbackMaxFaltas = 16,
+): CourseAttendanceView {
+  const code = codigoDisciplina.trim().toUpperCase();
+  if (!code) return toAttendanceView(undefined, fallbackMaxFaltas);
+  const map = readJsonMap<CourseAttendanceRecord>(ATTENDANCE_KEY);
+  const prev = map[code];
+  const snap = getAvaSnapshot(code);
+  const official =
+    prev?.pendingOfficialFaltas ??
+    (snap?.officialFaltas !== undefined && Number.isFinite(snap.officialFaltas)
+      ? Math.round(snap.officialFaltas)
+      : null) ??
+    prev?.avaFaltas ??
+    null;
+
+  if (official === null) {
+    return toAttendanceView(prev, fallbackMaxFaltas, null);
+  }
+
+  const next: CourseAttendanceRecord = {
+    avaFaltas: official,
+    avaMaxFaltas: prev?.avaMaxFaltas ?? null,
+    manualOffset: 0,
+    pendingOfficialFaltas: null,
+    updatedAt: Date.now(),
+  };
+  map[code] = next;
+  writeJsonMap(ATTENDANCE_KEY, map);
+  if (snap && snap.officialFaltas !== official) {
+    const avaMap = readJsonMap<AvaCourseSnapshot>(AVA_CACHE_KEY);
+    if (avaMap[code]) {
+      avaMap[code] = { ...avaMap[code]!, officialFaltas: official };
+      writeJsonMap(AVA_CACHE_KEY, avaMap);
+    }
+  }
+  return toAttendanceView(next, fallbackMaxFaltas, official);
 }
 
 export function adjustCourseAttendance(
@@ -537,6 +874,7 @@ export function adjustCourseAttendance(
     avaFaltas: null,
     avaMaxFaltas: null,
     manualOffset: 0,
+    pendingOfficialFaltas: null,
     updatedAt: Date.now(),
   };
   const safeMax =
@@ -558,7 +896,8 @@ export function adjustCourseAttendance(
   };
   map[code] = next;
   writeJsonMap(ATTENDANCE_KEY, map);
-  return toAttendanceView(next, fallbackMaxFaltas);
+  const snap = getAvaSnapshot(code);
+  return toAttendanceView(next, fallbackMaxFaltas, snap?.officialFaltas ?? null);
 }
 
 export function resetCourseAttendanceOffset(
@@ -577,7 +916,8 @@ export function resetCourseAttendanceOffset(
   };
   map[code] = next;
   writeJsonMap(ATTENDANCE_KEY, map);
-  return toAttendanceView(next, fallbackMaxFaltas);
+  const snap = getAvaSnapshot(code);
+  return toAttendanceView(next, fallbackMaxFaltas, snap?.officialFaltas ?? null);
 }
 
 /* --------------------------------------------------------------------------
@@ -730,4 +1070,199 @@ export function resetCourseGradeCalc(
   const count = Math.min(6, Math.max(2, official.length || 3));
   const slots = buildDefaultGradeSlots(count, official);
   return saveCourseGradeCalc(codigoDisciplina, count, slots, 0, 'media');
+}
+
+/* --------------------------------------------------------------------------
+ * Backup local JSON versionado (agenda, favoritos, faltas e tópicos)
+ * ------------------------------------------------------------------------ */
+
+export interface LocalBackupPayload {
+  schema: typeof LOCAL_BACKUP_SCHEMA;
+  version: typeof LOCAL_BACKUP_VERSION;
+  exportedAt: string;
+  data: {
+    customEvents: CustomScheduleEvent[];
+    favoriteNews: FavoriteNoticiaItem[];
+    attendance: Record<string, CourseAttendanceRecord>;
+    topicsDone: Record<string, boolean>;
+  };
+}
+
+export type LocalBackupImportResult =
+  | {
+      ok: true;
+      counts: {
+        customEvents: number;
+        favoriteNews: number;
+        attendance: number;
+        topicsDone: number;
+      };
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+const VALID_WEEKDAYS = new Set<Weekday>(['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB']);
+
+function isPlainRecord(val: unknown): val is Record<string, unknown> {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+export function exportLocalBackup(): LocalBackupPayload {
+  return {
+    schema: LOCAL_BACKUP_SCHEMA,
+    version: LOCAL_BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    data: {
+      customEvents: getCustomEvents(),
+      favoriteNews: loadFavoriteNoticiasSync(),
+      attendance: readJsonMap<CourseAttendanceRecord>(ATTENDANCE_KEY),
+      topicsDone: readJsonMap<boolean>(TOPICS_DONE_KEY),
+    },
+  };
+}
+
+export function exportLocalBackupJson(): string {
+  return safeJsonStringify(exportLocalBackup(), 2);
+}
+
+export function importLocalBackup(rawInput: string | unknown): LocalBackupImportResult {
+  let parsed: unknown = rawInput;
+  if (typeof rawInput === 'string') {
+    try {
+      parsed = JSON.parse(rawInput);
+    } catch {
+      return { ok: false, error: 'Arquivo JSON inválido.' };
+    }
+  }
+
+  if (!isPlainRecord(parsed)) {
+    return { ok: false, error: 'Estrutura de backup inválida.' };
+  }
+  if (parsed.schema !== LOCAL_BACKUP_SCHEMA) {
+    return { ok: false, error: 'Esquema de backup incompatível.' };
+  }
+  if (parsed.version !== LOCAL_BACKUP_VERSION) {
+    return { ok: false, error: 'Versão de backup não suportada.' };
+  }
+  if (!isPlainRecord(parsed.data)) {
+    return { ok: false, error: 'Bloco de dados ausente no backup.' };
+  }
+
+  const data = parsed.data;
+  if (
+    !Array.isArray(data.customEvents) ||
+    !Array.isArray(data.favoriteNews) ||
+    !isPlainRecord(data.attendance) ||
+    !isPlainRecord(data.topicsDone)
+  ) {
+    return { ok: false, error: 'Campos obrigatórios do backup inválidos.' };
+  }
+
+  const validatedEvents: CustomScheduleEvent[] = [];
+  for (const rawEv of data.customEvents) {
+    if (!isPlainRecord(rawEv)) {
+      return { ok: false, error: 'Evento inválido encontrado no backup.' };
+    }
+    if (
+      typeof rawEv.id !== 'string' ||
+      !rawEv.id.trim() ||
+      typeof rawEv.titulo !== 'string' ||
+      !rawEv.titulo.trim() ||
+      typeof rawEv.inicio !== 'string' ||
+      typeof rawEv.fim !== 'string' ||
+      typeof rawEv.recorrente !== 'boolean' ||
+      !Array.isArray(rawEv.diasSemana)
+    ) {
+      return { ok: false, error: 'Formato de evento inválido no backup.' };
+    }
+    const diasSemana = rawEv.diasSemana.filter(
+      (d): d is Weekday => typeof d === 'string' && VALID_WEEKDAYS.has(d as Weekday),
+    );
+    validatedEvents.push({
+      id: rawEv.id.trim(),
+      titulo: rawEv.titulo.trim(),
+      inicio: rawEv.inicio.trim(),
+      fim: rawEv.fim.trim(),
+      turma: typeof rawEv.turma === 'string' ? rawEv.turma : undefined,
+      sala: typeof rawEv.sala === 'string' ? rawEv.sala : undefined,
+      bloco: typeof rawEv.bloco === 'string' ? rawEv.bloco : undefined,
+      recorrente: rawEv.recorrente,
+      diasSemana,
+      dataUnica: typeof rawEv.dataUnica === 'string' ? rawEv.dataUnica : undefined,
+    });
+  }
+
+  const validatedFavs: FavoriteNoticiaItem[] = [];
+  const favSeen = new Set<string>();
+  for (const rawFav of data.favoriteNews) {
+    if (!isPlainRecord(rawFav) || typeof rawFav.id !== 'string' || !rawFav.id || typeof rawFav.titulo !== 'string') {
+      return { ok: false, error: 'Aviso favoritado inválido no backup.' };
+    }
+    if (favSeen.has(rawFav.id)) continue;
+    favSeen.add(rawFav.id);
+    validatedFavs.push({
+      id: rawFav.id,
+      titulo: rawFav.titulo,
+      dataRaw: typeof rawFav.dataRaw === 'string' ? rawFav.dataRaw : '',
+      dataLabel: typeof rawFav.dataLabel === 'string' ? rawFav.dataLabel : '',
+      dateIso: typeof rawFav.dateIso === 'string' ? rawFav.dateIso : null,
+      anexoUrl: typeof rawFav.anexoUrl === 'string' ? rawFav.anexoUrl : null,
+      corpoParagrafos: Array.isArray(rawFav.corpoParagrafos)
+        ? rawFav.corpoParagrafos.filter((p): p is string => typeof p === 'string')
+        : [],
+      resumo: typeof rawFav.resumo === 'string' ? rawFav.resumo : '',
+      favoritedAt: typeof rawFav.favoritedAt === 'number' ? rawFav.favoritedAt : Date.now(),
+    });
+  }
+
+  const validatedAttendance: Record<string, CourseAttendanceRecord> = {};
+  for (const [rawCode, rawRec] of Object.entries(data.attendance)) {
+    const code = rawCode.trim().toUpperCase();
+    if (!code || !isPlainRecord(rawRec) || typeof rawRec.manualOffset !== 'number') {
+      return { ok: false, error: 'Registro de faltas inválido no backup.' };
+    }
+    validatedAttendance[code] = {
+      avaFaltas: typeof rawRec.avaFaltas === 'number' && Number.isFinite(rawRec.avaFaltas) ? rawRec.avaFaltas : null,
+      avaMaxFaltas:
+        typeof rawRec.avaMaxFaltas === 'number' && Number.isFinite(rawRec.avaMaxFaltas)
+          ? rawRec.avaMaxFaltas
+          : null,
+      manualOffset: Number.isFinite(rawRec.manualOffset) ? Math.round(rawRec.manualOffset) : 0,
+      pendingOfficialFaltas:
+        typeof rawRec.pendingOfficialFaltas === 'number' && Number.isFinite(rawRec.pendingOfficialFaltas)
+          ? rawRec.pendingOfficialFaltas
+          : null,
+      updatedAt: typeof rawRec.updatedAt === 'number' ? rawRec.updatedAt : Date.now(),
+    };
+  }
+
+  const validatedTopics: Record<string, boolean> = {};
+  for (const [k, v] of Object.entries(data.topicsDone)) {
+    if (typeof v !== 'boolean') {
+      return { ok: false, error: 'Registro de tópicos revisados inválido no backup.' };
+    }
+    if (v) validatedTopics[k] = true;
+  }
+
+  saveCustomEvents(validatedEvents);
+  writeJsonMap(ATTENDANCE_KEY, validatedAttendance);
+  writeJsonMap(TOPICS_DONE_KEY, validatedTopics);
+  try {
+    localStorage.setItem(PORTAL_NEWS_FAVORITES, safeJsonStringify(validatedFavs));
+  } catch {
+    /* ignore */
+  }
+  void saveFavoriteNoticias(validatedFavs).catch(() => {});
+
+  return {
+    ok: true,
+    counts: {
+      customEvents: validatedEvents.length,
+      favoriteNews: validatedFavs.length,
+      attendance: Object.keys(validatedAttendance).length,
+      topicsDone: Object.keys(validatedTopics).length,
+    },
+  };
 }

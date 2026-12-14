@@ -19,9 +19,17 @@ export interface GradeCalcSummary {
   filledAverage: number | null;
   bonusOnAverage: number;
   neededForSeven: number | null;
+  neededForFour?: number | null;
+  projectedMaxAverage?: number | null;
+  projectedMinAverage?: number | null;
   afNeeded: number | null;
+  classification?: 'empty' | 'approved_direct' | 'can_reach_seven' | 'af_only' | 'af_range' | 'fail_direct';
   statusLabel: string;
   statusTone: 'ok' | 'warn' | 'danger' | 'neutral';
+}
+
+function roundCalc(val: number): number {
+  return Math.round(val * 1e6) / 1e6;
 }
 
 function parseExtraIndex(target: ExtraPointTarget | undefined, count: number): number | null {
@@ -69,41 +77,71 @@ export function computeWeightedGradeSummary(
   const remainingWeight = Math.max(0, totalWeight - filledWeight);
 
   let neededForSeven: number | null = null;
+  let neededForFour: number | null = null;
   if (remainingWeight > 0) {
     neededForSeven = ((7 - mediaBonus) * totalWeight - effWeightedSum) / remainingWeight;
+    neededForFour = ((4 - mediaBonus) * totalWeight - effWeightedSum) / remainingWeight;
   }
 
   let afNeeded: number | null = null;
+  let projectedMaxAverage: number | null = null;
+  let projectedMinAverage: number | null = null;
+  let classification: GradeCalcSummary['classification'] = 'empty';
   let statusLabel = 'Preencha ao menos uma nota para simular';
   let statusTone: GradeCalcSummary['statusTone'] = 'neutral';
 
   if (filledAverage !== null) {
     if (remainingWeight > 0) {
-      if (neededForSeven !== null && neededForSeven <= 0) {
-        statusLabel = 'Meta 7,0 já garantida nas notas preenchidas';
+      projectedMaxAverage = Math.min(
+        10,
+        (effWeightedSum + 10 * remainingWeight) / totalWeight + mediaBonus,
+      );
+      projectedMinAverage = Math.min(10, effWeightedSum / totalWeight + mediaBonus);
+
+      if (neededForSeven !== null && roundCalc(neededForSeven) <= 0) {
+        classification = 'approved_direct';
+        statusLabel = 'Aprovação direta já garantida nas notas preenchidas (≥ 7,00)';
         statusTone = 'ok';
-      } else if (neededForSeven !== null && neededForSeven <= 10) {
-        statusLabel = `Precisa de ${neededForSeven.toFixed(2)} de média nas notas restantes para 7,0`;
-        statusTone = neededForSeven > 8 ? 'warn' : 'ok';
+      } else if (neededForSeven !== null && roundCalc(neededForSeven) <= 10) {
+        classification = 'can_reach_seven';
+        const clampedNeed = Math.max(0, neededForSeven);
+        statusLabel = `Precisa de ${clampedNeed.toFixed(2)} de média nas notas restantes para 7,0`;
+        statusTone = clampedNeed > 8 ? 'warn' : 'ok';
+      } else if (roundCalc(projectedMaxAverage) < 4) {
+        classification = 'fail_direct';
+        afNeeded = null;
+        statusLabel = `Reprovação direta inevitável: mesmo com 10 nas restantes, média máxima é ${projectedMaxAverage.toFixed(2)} (< 4,00)`;
+        statusTone = 'danger';
       } else {
-        const projectedWithTen = Math.min(
-          10,
-          (effWeightedSum + 10 * remainingWeight) / totalWeight + mediaBonus,
-        );
-        afNeeded = Math.max(4, 10 - projectedWithTen);
-        statusLabel = `Mesmo com 10 nas restantes (${projectedWithTen.toFixed(2)}), irá para AF`;
+        classification = 'af_only';
+        afNeeded = Math.max(4, 10 - projectedMaxAverage);
+        if (roundCalc(projectedMinAverage) >= 4) {
+          statusLabel = `Não alcança 7,0 (máx. ${projectedMaxAverage.toFixed(2)}), mas já garante faixa de AF (AF mín. ${afNeeded.toFixed(2)} com 10 nas restantes)`;
+        } else {
+          const reqFour = Math.max(0, neededForFour ?? 0);
+          statusLabel = `Não alcança 7,0 (máx. ${projectedMaxAverage.toFixed(2)}); precisa de ${reqFour.toFixed(2)} nas restantes para ir à AF (≥ 4,0)`;
+        }
         statusTone = 'warn';
       }
-    } else if (filledAverage >= 7) {
-      statusLabel = `Aprovado direto por média (${filledAverage.toFixed(2)} ≥ 7,00)`;
-      statusTone = 'ok';
-    } else if (filledAverage >= 4) {
-      afNeeded = Math.max(4, 10 - filledAverage);
-      statusLabel = `Avaliação Final (AF): precisa de ${afNeeded.toFixed(2)} para fechar 5,0`;
-      statusTone = 'warn';
     } else {
-      statusLabel = `Abaixo da média mínima de AF (${filledAverage.toFixed(2)} < 4,00)`;
-      statusTone = 'danger';
+      projectedMaxAverage = filledAverage;
+      projectedMinAverage = filledAverage;
+      if (roundCalc(filledAverage) >= 7) {
+        classification = 'approved_direct';
+        afNeeded = null;
+        statusLabel = `Aprovado direto por média (${filledAverage.toFixed(2)} ≥ 7,00)`;
+        statusTone = 'ok';
+      } else if (roundCalc(filledAverage) >= 4) {
+        classification = 'af_range';
+        afNeeded = Math.max(4, 10 - filledAverage);
+        statusLabel = `Avaliação Final (AF): precisa de ${afNeeded.toFixed(2)} na AF para fechar 5,0 (AF ≥ 4,0)`;
+        statusTone = 'warn';
+      } else {
+        classification = 'fail_direct';
+        afNeeded = null;
+        statusLabel = `Reprovação direta: média ${filledAverage.toFixed(2)} < 4,00 (sem direito à AF)`;
+        statusTone = 'danger';
+      }
     }
   }
 
@@ -114,7 +152,11 @@ export function computeWeightedGradeSummary(
     filledAverage,
     bonusOnAverage,
     neededForSeven,
+    neededForFour,
+    projectedMaxAverage,
+    projectedMinAverage,
     afNeeded,
+    classification,
     statusLabel,
     statusTone,
   };
@@ -265,9 +307,11 @@ function renderSummaryBox(summary: GradeCalcSummary, boletim: AvaBoletim): strin
   const faltasMeta =
     boletim.faltas !== null ? `<span class="calc-meta-pill">Faltas registradas: ${boletim.faltas}</span>` : '';
   const ufcRuleNote =
-    summary.afNeeded !== null
-      ? `Regra AF (UFC): com 4,0 ≤ Média < 7,0, exige AF ≥ 4,0 e (Média + AF) / 2 ≥ 5,0 (precisa de ${summary.afNeeded.toFixed(2)} na AF).`
-      : 'Regra UFC: Média ≥ 7,0 aprova direto · 4,0 ≤ Média < 7,0 vai para AF ((Média + AF) / 2 ≥ 5,0 e AF ≥ 4,0).';
+    summary.classification === 'fail_direct'
+      ? 'Regra UFC: Média < 4,0 resulta em reprovação direta, sem direito à AF (mín. 4,0 para ir à AF; ≥ 7,0 aprova direto; na AF exige AF ≥ 4,0 e (Média + AF) / 2 ≥ 5,0).'
+      : summary.afNeeded !== null
+        ? `Regra AF (UFC): com 4,0 ≤ Média < 7,0, exige AF ≥ 4,0 e (Média + AF) / 2 ≥ 5,0 (AF mínima calculada: ${summary.afNeeded.toFixed(2)}). Abaixo de 4,0 reprova direto.`
+        : 'Regra UFC: Média ≥ 7,0 aprova direto · 4,0 ≤ Média < 7,0 vai para AF (exige AF ≥ 4,0 e (Média + AF) / 2 ≥ 5,0) · Média < 4,0 reprova direto.';
 
   return `
     <div class="calc-summary is-${summary.statusTone}">
