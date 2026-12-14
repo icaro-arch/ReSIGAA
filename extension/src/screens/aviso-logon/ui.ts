@@ -5,7 +5,7 @@
  */
 import { triggerClick } from '@/src/core/jsf-bridge';
 import { normalizeSpace } from '@/src/recon/util';
-import { escHtml, ICONS, SHADOW_BASE_CSS, UFC_BRASAO_SVG } from '@/src/ui/design-tokens';
+import { escHtml, ICONS, SHADOW_BASE_CSS, UFC_LOGO_SVG } from '@/src/ui/design-tokens';
 
 const AVISO_LOGON_CSS = /* css */ `
   ${SHADOW_BASE_CSS}
@@ -251,7 +251,8 @@ export function mountAvisoLogonUI(
     <div class="app-shell">
       <header class="topbar">
         <div class="brand">
-          <div class="brand-logo" aria-label="UFC">${UFC_BRASAO_SVG}</div>
+          <div class="brand-logo brand-logo-full" aria-label="UFC">${UFC_LOGO_SVG}</div>
+          <span class="brand-divider" aria-hidden="true"></span>
           <div>
             <h1 class="brand-title">SIGAA · Aviso Institucional</h1>
             <p class="brand-sub">${escHtml(nome)}${unidade ? ` · ${escHtml(unidade)}` : ''}</p>

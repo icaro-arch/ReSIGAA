@@ -2,6 +2,9 @@ export { toTitleCase as formatCourseDisplayName } from '@/src/ui/design-tokens';
 import type {
   CurriculumCourse,
   EffectiveCourseStatus,
+  FailureCascadeEdge,
+  FailureCascadePeriodGroup,
+  FailureCascadeResult,
   PlacementValidation,
   PlannerSemester,
   PrereqExpr,
@@ -608,4 +611,194 @@ export function pruneInvalidPlannedCourses(
   }
 
   return { semesters: nextSemesters, removedCodes };
+}
+
+/**
+ * Simula a reprovação de uma ou mais disciplinas e calcula:
+ * - Wave 1 (`depth === 1`): disciplinas bloqueadas diretamente
+ * - Waves >= 2 (`depth >= 2`): efeito em cascata transitivo nos períodos seguintes
+ * Usa `evaluateRequirement` com álgebra booleana (AND/OR) e não usa `Array.prototype.reduce`
+ * por compatibilidade com Prototype.js no DOM do SIGAA.
+ */
+export function simulateFailureCascade(
+  courses: CurriculumCourse[],
+  failedCodesInput: Iterable<string>,
+): FailureCascadeResult {
+  const byCode = new Map<string, CurriculumCourse>();
+  const equivByCode = new Map<string, string[]>();
+  const universeCodes = new Set<string>();
+
+  for (const c of courses) {
+    byCode.set(c.codigo, c);
+    universeCodes.add(c.codigo);
+    if (c.equivCodes.length > 0) {
+      equivByCode.set(c.codigo, c.equivCodes);
+    }
+  }
+
+  // Inclui códigos externos referenciados em pré/correquisitos (não listados na matriz)
+  // para não gerar bloqueios falsos de pré-requisitos desconhecidos.
+  // Não inclui `equivCodes`, pois equivalências externas não devem burlar uma reprovação simulada.
+  for (const c of courses) {
+    for (const pre of c.prereqCodes) {
+      if (!byCode.has(pre)) universeCodes.add(pre);
+    }
+    for (const co of c.coreqCodes) {
+      if (!byCode.has(co)) universeCodes.add(co);
+    }
+  }
+
+  const failedSet = new Set<string>();
+  for (const code of failedCodesInput) {
+    if (byCode.has(code)) failedSet.add(code);
+  }
+
+  const failedCodes = [...failedSet];
+  if (failedCodes.length === 0) {
+    return {
+      failedCodes: [],
+      directCodes: [],
+      cascadeCodes: [],
+      allImpactedCodes: [],
+      depthByCode: new Map(),
+      maxDepth: 0,
+      totalAffectedCh: 0,
+      impactedByPeriod: [],
+      edges: [],
+    };
+  }
+
+  const blocked = new Set<string>(failedCodes);
+  const depthByCode = new Map<string, number>();
+  for (const code of failedCodes) {
+    depthByCode.set(code, 0);
+  }
+
+  const maxWaves = courses.length;
+  for (let wave = 1; wave <= maxWaves; wave++) {
+    const availablePool = new Set<string>();
+    for (const code of universeCodes) {
+      if (!blocked.has(code)) availablePool.add(code);
+    }
+
+    // Expande equivalências apenas uma vez garantindo que nenhum código bloqueado reapareça
+    const effectivePool = expandWithEquivalences(availablePool, equivByCode);
+    for (const b of blocked) {
+      effectivePool.delete(b);
+    }
+
+    const nextWave: string[] = [];
+    for (const c of courses) {
+      if (blocked.has(c.codigo)) continue;
+      // Disciplina já aprovada/cursada no histórico não perde conclusão retroativamente
+      if (c.rawStatus === 'cursado') continue;
+
+      const preOk = evaluateRequirement(c.prereqExpr, effectivePool).satisfied;
+      const coOk = evaluateRequirement(c.coreqExpr, effectivePool).satisfied;
+      if (!preOk || !coOk) {
+        nextWave.push(c.codigo);
+      }
+    }
+
+    if (nextWave.length === 0) break;
+    for (const code of nextWave) {
+      blocked.add(code);
+      depthByCode.set(code, wave);
+    }
+  }
+
+  const compareCourses = (aCode: string, bCode: string): number => {
+    const da = depthByCode.get(aCode) ?? 99;
+    const db = depthByCode.get(bCode) ?? 99;
+    if (da !== db) return da - db;
+    const ca = byCode.get(aCode);
+    const cb = byCode.get(bCode);
+    const oa = ca?.natureza === 'OPTATIVA' ? 1 : 0;
+    const ob = cb?.natureza === 'OPTATIVA' ? 1 : 0;
+    if (oa !== ob) return oa - ob;
+    const pa = ca?.periodo ?? 99;
+    const pb = cb?.periodo ?? 99;
+    if (pa !== pb) return pa - pb;
+    return aCode.localeCompare(bCode);
+  };
+
+  const directCodes: string[] = [];
+  const cascadeCodes: string[] = [];
+  let maxDepth = 0;
+
+  for (const [code, depth] of depthByCode) {
+    if (depth === 1) directCodes.push(code);
+    else if (depth >= 2) cascadeCodes.push(code);
+    if (depth > maxDepth) maxDepth = depth;
+  }
+
+  directCodes.sort(compareCourses);
+  cascadeCodes.sort(compareCourses);
+  const allImpactedCodes = [...directCodes, ...cascadeCodes];
+
+  let totalAffectedCh = 0;
+  const periodMap = new Map<number, { codes: string[]; ch: number }>();
+  for (const code of allImpactedCodes) {
+    const course = byCode.get(code);
+    const ch = Number(course?.ch) || 0;
+    totalAffectedCh += ch;
+
+    const p = course?.natureza === 'OPTATIVA' ? 0 : (course?.periodo ?? 0);
+    let group = periodMap.get(p);
+    if (!group) {
+      group = { codes: [], ch: 0 };
+      periodMap.set(p, group);
+    }
+    group.codes.push(code);
+    group.ch += ch;
+  }
+
+  const impactedByPeriod: FailureCascadePeriodGroup[] = [...periodMap.entries()]
+    .sort((a, b) => {
+      if (a[0] === 0) return 1;
+      if (b[0] === 0) return -1;
+      return a[0] - b[0];
+    })
+    .map(([periodo, data]) => ({ periodo, codes: data.codes, ch: data.ch }));
+
+  const edges: FailureCascadeEdge[] = [];
+  const seenEdge = new Set<string>();
+  for (const c of courses) {
+    const depth = depthByCode.get(c.codigo);
+    if (depth === undefined || depth < 1) continue;
+
+    for (const pre of c.prereqCodes) {
+      const preDepth = depthByCode.get(pre);
+      if (preDepth !== undefined && preDepth < depth) {
+        const key = `${pre}->${c.codigo}:pre`;
+        if (!seenEdge.has(key)) {
+          seenEdge.add(key);
+          edges.push({ from: pre, to: c.codigo, kind: 'pre', wave: depth });
+        }
+      }
+    }
+
+    for (const co of c.coreqCodes) {
+      const coDepth = depthByCode.get(co);
+      if (coDepth !== undefined && coDepth < depth) {
+        const key = `${co}->${c.codigo}:co`;
+        if (!seenEdge.has(key)) {
+          seenEdge.add(key);
+          edges.push({ from: co, to: c.codigo, kind: 'co', wave: depth });
+        }
+      }
+    }
+  }
+
+  return {
+    failedCodes,
+    directCodes,
+    cascadeCodes,
+    allImpactedCodes,
+    depthByCode,
+    maxDepth,
+    totalAffectedCh,
+    impactedByPeriod,
+    edges,
+  };
 }

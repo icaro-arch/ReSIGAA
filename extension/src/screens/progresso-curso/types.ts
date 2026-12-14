@@ -127,3 +127,28 @@ export interface RemovalCascadeError {
   kind: 'prereq' | 'coreq';
   message: string;
 }
+
+export interface FailureCascadeEdge {
+  from: string;
+  to: string;
+  kind: 'pre' | 'co';
+  wave: number;
+}
+
+export interface FailureCascadePeriodGroup {
+  periodo: number;
+  codes: string[];
+  ch: number;
+}
+
+export interface FailureCascadeResult {
+  failedCodes: string[];
+  directCodes: string[];
+  cascadeCodes: string[];
+  allImpactedCodes: string[];
+  depthByCode: Map<string, number>;
+  maxDepth: number;
+  totalAffectedCh: number;
+  impactedByPeriod: FailureCascadePeriodGroup[];
+  edges: FailureCascadeEdge[];
+}

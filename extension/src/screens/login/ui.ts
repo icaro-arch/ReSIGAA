@@ -4,7 +4,7 @@
  */
 import { triggerClick } from '@/src/core/jsf-bridge';
 import { normalizeSpace } from '@/src/recon/util';
-import { escHtml, ICONS, SHADOW_BASE_CSS, UFC_BRASAO_SVG } from '@/src/ui/design-tokens';
+import { escHtml, ICONS, SHADOW_BASE_CSS, UFC_LOGO_SVG } from '@/src/ui/design-tokens';
 
 const LOGIN_CSS = /* css */ `
   ${SHADOW_BASE_CSS}
@@ -40,15 +40,14 @@ const LOGIN_CSS = /* css */ `
     margin-bottom: 1.5rem;
   }
 
-  .login-header .brand-logo {
-    margin: 0 auto var(--s-2);
+  .login-header .brand-logo.brand-logo-full {
+    margin: 0 auto var(--s-3);
+    height: 36px;
+  }
+
+  .login-header .brand-logo.brand-logo-full svg {
+    height: 36px;
     width: auto;
-    height: auto;
-    color: var(--text-primary);
-    font-family: var(--font-display);
-    font-size: var(--fs-lg);
-    font-weight: 600;
-    letter-spacing: -0.02em;
   }
 
   .login-header h2 {
@@ -153,7 +152,8 @@ export function mountLoginUI(
     <div class="login-page">
       <header class="topbar">
         <div class="brand">
-          <div class="brand-logo" aria-label="UFC">${UFC_BRASAO_SVG}</div>
+          <div class="brand-logo brand-logo-full" aria-label="UFC">${UFC_LOGO_SVG}</div>
+          <span class="brand-divider" aria-hidden="true"></span>
           <div>
             <h1 class="brand-title">SIGAA · Universidade Federal do Ceará</h1>
             <p class="brand-sub">Sistema Integrado de Gestão de Atividades Acadêmicas</p>
@@ -170,7 +170,7 @@ export function mountLoginUI(
         <div style="width:100%;max-width:430px;">
           <section class="login-card">
             <div class="login-header">
-              <div class="brand-logo">SIGAA</div>
+              <div class="brand-logo brand-logo-full" aria-label="UFC">${UFC_LOGO_SVG}</div>
               <h2>Entrar no Sistema</h2>
             </div>
 

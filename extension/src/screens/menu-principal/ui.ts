@@ -5,7 +5,7 @@
  */
 import { triggerClick } from '@/src/core/jsf-bridge';
 import { normalizeSpace } from '@/src/recon/util';
-import { escHtml, ICONS, SHADOW_BASE_CSS, UFC_BRASAO_SVG } from '@/src/ui/design-tokens';
+import { escHtml, ICONS, SHADOW_BASE_CSS, UFC_LOGO_SVG } from '@/src/ui/design-tokens';
 
 const MENU_PRINCIPAL_CSS = /* css */ `
   ${SHADOW_BASE_CSS}
@@ -24,11 +24,6 @@ const MENU_PRINCIPAL_CSS = /* css */ `
     justify-content: space-between;
     flex-wrap: wrap;
     gap: var(--s-4);
-  }
-
-  .topbar .brand-logo {
-    width: 24px;
-    height: 40px;
   }
 
   .topbar .brand-title {
@@ -347,7 +342,8 @@ export function mountMenuPrincipalUI(
       <header class="topbar">
         <div class="topbar-inner">
           <div class="brand">
-            <div class="brand-logo" aria-label="UFC">${UFC_BRASAO_SVG}</div>
+            <div class="brand-logo brand-logo-full" aria-label="UFC">${UFC_LOGO_SVG}</div>
+            <span class="brand-divider" aria-hidden="true"></span>
             <div>
               <h1 class="brand-title">SIGAA · Menu Principal</h1>
               <p class="brand-sub">${escHtml(nome)}${unidade ? ` · ${escHtml(unidade)}` : ''}</p>

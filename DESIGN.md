@@ -38,6 +38,7 @@ Fonte única exportada por `THEME_TOKENS` e `SCALE_TOKENS`.
 | `focus-ring` | `#a1a1aa` | `#52525b` | Anel de foco acessível (≥ 3:1) |
 | `link` / `link-hover` | `#e4e4e7` / `#ffffff` | `#18181b` / `#3f3f46` | Links de texto |
 | `secondary` / `success` | `#71c29a` | `#166534` | Estado positivo / regular (alerta contido) |
+| `info` / `info-soft` | `#60a5fa` / `rgba(96, 165, 250, 0.14)` | `#2563eb` / `rgba(37, 99, 235, 0.10)` | Estado acadêmico "Em curso" no fluxograma curricular |
 | `warning` | `#d9a45b` | `#a16207` | Avisos e alerta de limite (alerta contido) |
 | `danger` / `tertiary` | `#e56b6f` | `#b9383c` | Erros de validação e zona crítica (alerta contido) |
 | `danger-container` | `rgba(229, 107, 111, 0.14)` | `rgba(185, 56, 60, 0.10)` | Fundo de lista de erros |

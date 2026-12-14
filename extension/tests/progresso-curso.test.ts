@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inferCourseMeta } from '../src/core/course-meta';
 import { detectScreen } from '../src/core/detector';
+import { THEME_TOKENS } from '../src/ui/design-tokens';
 import {
   DEFAULT_PLAN_MAX_CH,
   loadPlannerStore,
@@ -23,6 +24,7 @@ import {
   extractExprCodes,
   formatCourseDisplayName,
   parseRequirementExpr,
+  simulateFailureCascade,
   validateCoursePlacement,
   validateCourseRemoval,
   validatePlanAfterMove,
@@ -589,6 +591,7 @@ describe('Progresso no Curso — Sync em Background, Persistência e UI Shadow D
           density: 'comfortable',
           selectedCode: null,
           hoveredCode: null,
+          simulatedFailedCodes: [],
         },
         false,
       );
@@ -599,5 +602,203 @@ describe('Progresso no Curso — Sync em Background, Persistência e UI Shadow D
     } finally {
       Array.prototype.reduce = origReduce;
     }
+  });
+
+  it('simulateFailureCascade calcula bloqueio direto, efeito em cascata multi-nível, OR e cursos já cursados', () => {
+    const mk = (
+      codigo: string,
+      periodo: number,
+      rawStatus: 'cursado' | 'cursando' | 'a_cursar',
+      prereqRaw = '',
+      ch = 64,
+    ) => {
+      const prereqExpr = parseRequirementExpr(prereqRaw);
+      return {
+        codigo,
+        nome: codigo,
+        displayName: codigo,
+        ch,
+        periodo,
+        natureza: 'OBRIGATORIA' as const,
+        rawStatus,
+        effectiveStatus: rawStatus === 'a_cursar' ? ('disponivel' as const) : rawStatus,
+        prereqRaw,
+        coreqRaw: '',
+        equivRaw: '',
+        prereqExpr,
+        coreqExpr: null,
+        equivCodes: [],
+        prereqCodes: extractExprCodes(prereqExpr),
+        coreqCodes: [],
+        areaMeta: inferCourseMeta(codigo, codigo),
+      };
+    };
+
+    const courses = computeEffectiveStatuses([
+      mk('CK0001', 1, 'cursando'),
+      mk('CK0002', 1, 'cursando'),
+      mk('CK0003', 2, 'a_cursar', 'CK0001'), // direta (nível 1)
+      mk('CK0004', 3, 'a_cursar', 'CK0003'), // cascata (nível 2)
+      mk('CK0005', 4, 'a_cursar', 'CK0004'), // cascata (nível 3)
+      mk('CK0006', 2, 'a_cursar', '( CK0001 OU CK0002 )'), // OR ainda satisfeito por CK0002
+      mk('CK0007', 2, 'cursado', 'CK0001'), // já cursada: não deve bloquear retroativamente
+      mk('CK0008', 2, 'a_cursar', 'CK0002'), // só depende de CK0002
+    ]);
+
+    const res = simulateFailureCascade(courses, ['CK0001']);
+    expect(res.failedCodes).toEqual(['CK0001']);
+    expect(res.directCodes).toEqual(['CK0003']);
+    expect(res.cascadeCodes).toEqual(['CK0004', 'CK0005']);
+    expect(res.depthByCode.get('CK0001')).toBe(0);
+    expect(res.depthByCode.get('CK0003')).toBe(1);
+    expect(res.depthByCode.get('CK0004')).toBe(2);
+    expect(res.depthByCode.get('CK0005')).toBe(3);
+    expect(res.depthByCode.get('CK0006')).toBeUndefined();
+    expect(res.depthByCode.get('CK0007')).toBeUndefined();
+    expect(res.maxDepth).toBe(3);
+    expect(res.totalAffectedCh).toBe(192);
+    expect(res.impactedByPeriod).toEqual([
+      { periodo: 2, codes: ['CK0003'], ch: 64 },
+      { periodo: 3, codes: ['CK0004'], ch: 64 },
+      { periodo: 4, codes: ['CK0005'], ch: 64 },
+    ]);
+    expect(res.edges).toEqual([
+      { from: 'CK0001', to: 'CK0003', kind: 'pre', wave: 1 },
+      { from: 'CK0003', to: 'CK0004', kind: 'pre', wave: 2 },
+      { from: 'CK0004', to: 'CK0005', kind: 'pre', wave: 3 },
+    ]);
+
+    // Simulação múltipla (CK0001 + CK0002): agora o OR de CK0006 e o requisito de CK0008 também bloqueiam
+    const multi = simulateFailureCascade(courses, ['CK0001', 'CK0002']);
+    expect(multi.directCodes).toEqual(['CK0003', 'CK0006', 'CK0008']);
+    expect(multi.cascadeCodes).toEqual(['CK0004', 'CK0005']);
+  });
+
+  it('renderiza logo oficial UFC, tokens info e botão Simular reprovação no Shadow DOM', () => {
+    expect(THEME_TOKENS.dark.info).toBeTruthy();
+    expect(THEME_TOKENS.dark['info-soft']).toBeTruthy();
+    expect(THEME_TOKENS.light.info).toBeTruthy();
+    expect(THEME_TOKENS.light['info-soft']).toBeTruthy();
+
+    const doc = new DOMParser().parseFromString('<html><body></body></html>', 'text/html');
+    const host = doc.createElement('div');
+    doc.body.appendChild(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+
+    const courses = computeEffectiveStatuses([
+      {
+        codigo: 'CB0705',
+        nome: 'CALCULO II',
+        displayName: 'Cálculo Fundamental II',
+        ch: 64,
+        periodo: 2,
+        natureza: 'OBRIGATORIA',
+        rawStatus: 'cursando',
+        effectiveStatus: 'cursando',
+        prereqRaw: '',
+        coreqRaw: '',
+        equivRaw: 'CB0664 OU TL0006',
+        prereqExpr: null,
+        coreqExpr: null,
+        equivCodes: ['CB0664', 'TL0006'],
+        prereqCodes: [],
+        coreqCodes: [],
+        areaMeta: inferCourseMeta('CB0705', 'CALCULO II'),
+      },
+      {
+        codigo: 'CB0707',
+        nome: 'CALCULO III',
+        displayName: 'Cálculo Fundamental III',
+        ch: 64,
+        periodo: 3,
+        natureza: 'OBRIGATORIA',
+        rawStatus: 'a_cursar',
+        effectiveStatus: 'disponivel',
+        prereqRaw: 'CB0705',
+        coreqRaw: '',
+        equivRaw: '',
+        prereqExpr: parseRequirementExpr('CB0705'),
+        coreqExpr: null,
+        equivCodes: [],
+        prereqCodes: ['CB0705'],
+        coreqCodes: [],
+        areaMeta: inferCourseMeta('CB0707', 'CALCULO III'),
+      },
+      {
+        codigo: 'TI0173',
+        nome: 'CONTROLE',
+        displayName: 'Sistemas de Controle',
+        ch: 64,
+        periodo: 5,
+        natureza: 'OBRIGATORIA',
+        rawStatus: 'a_cursar',
+        effectiveStatus: 'bloqueado',
+        prereqRaw: 'CB0707',
+        coreqRaw: '',
+        equivRaw: '',
+        prereqExpr: parseRequirementExpr('CB0707'),
+        coreqExpr: null,
+        equivCodes: [],
+        prereqCodes: ['CB0707'],
+        coreqCodes: [],
+        areaMeta: inferCourseMeta('TI0173', 'CONTROLE'),
+      },
+    ]);
+
+    mountProgressoCursoUI(doc, shadow, 'dark', vi.fn(), {
+      student: {
+        matricula: '000000',
+        nome: 'DISCENTE TESTE',
+        curso: 'ENGENHARIA DE COMPUTACAO',
+        matriz: 'MTN',
+        estrutura: '2024.1',
+        portalHref: null,
+      },
+      periods: [2, 3, 5],
+      courses,
+      edges: [
+        { from: 'CB0705', to: 'CB0707', kind: 'pre' },
+        { from: 'CB0707', to: 'TI0173', kind: 'pre' },
+      ],
+      goals: { obrigatoriaCh: 192 },
+      catalogSyncedAt: null,
+      stats: {
+        obrigatoriaTotalCh: 192,
+        obrigatoriaConcluidaCh: 0,
+        obrigatoriaEmCursoCh: 64,
+        optativaConcluidaCh: 0,
+        optativaEmCursoCh: 0,
+      },
+    });
+
+    // Logo oficial full UFC no cabeçalho
+    expect(shadow.querySelector('.pc-brand svg.ufc-logo-full')).not.toBeNull();
+
+    // Abre o inspetor em CB0705
+    shadow.querySelector<HTMLButtonElement>('.course-node[data-course-code="CB0705"]')?.click();
+    const simBtn = shadow.querySelector<HTMLButtonElement>('[data-action="toggle-failure-sim"]');
+    expect(simBtn?.textContent).toContain('Simular reprovação');
+    expect(shadow.querySelectorAll('.equiv-chip')).toHaveLength(2);
+    expect(shadow.querySelector('.sim-stats-grid')?.textContent).toContain('128h');
+
+    // Ativa simulação de reprovação
+    simBtn?.click();
+    expect(shadow.querySelector('.sim-banner')).not.toBeNull();
+    expect(
+      shadow.querySelector('.course-node[data-course-code="CB0705"]')?.classList.contains('is-sim-failed'),
+    ).toBe(true);
+    expect(
+      shadow.querySelector('.course-node[data-course-code="CB0707"]')?.classList.contains('is-sim-direct'),
+    ).toBe(true);
+    expect(
+      shadow.querySelector('.course-node[data-course-code="TI0173"]')?.classList.contains('is-sim-cascade'),
+    ).toBe(true);
+
+    // Limpa simulação
+    shadow.querySelector<HTMLButtonElement>('[data-action="clear-failure-sim"]')?.click();
+    expect(shadow.querySelector('.sim-banner')).toBeNull();
+    expect(
+      shadow.querySelector('.course-node[data-course-code="TI0173"]')?.classList.contains('is-sim-cascade'),
+    ).toBe(false);
   });
 });

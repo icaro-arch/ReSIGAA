@@ -54,6 +54,8 @@ export const THEME_TOKENS: Record<ThemeName, Record<string, string>> = {
     'success-soft': 'rgba(113, 194, 154, 0.12)',
     warning: '#d9a45b',
     'warning-soft': 'rgba(217, 164, 91, 0.14)',
+    info: '#60a5fa',
+    'info-soft': 'rgba(96, 165, 250, 0.14)',
     danger: '#e56b6f',
     'danger-container': 'rgba(229, 107, 111, 0.14)',
     'focus-ring': '#a1a1aa',
@@ -113,6 +115,8 @@ export const THEME_TOKENS: Record<ThemeName, Record<string, string>> = {
     'success-soft': 'rgba(22, 101, 52, 0.10)',
     warning: '#a16207',
     'warning-soft': 'rgba(161, 98, 7, 0.10)',
+    info: '#2563eb',
+    'info-soft': 'rgba(37, 99, 235, 0.10)',
     danger: '#b9383c',
     'danger-container': 'rgba(185, 56, 60, 0.10)',
     'focus-ring': '#52525b',
@@ -283,6 +287,24 @@ export const SHADOW_BASE_CSS = /* css */ `
     display: block;
     width: 100%;
     height: 100%;
+  }
+
+  .brand-logo.brand-logo-full {
+    width: auto;
+    height: 30px;
+  }
+
+  .brand-logo.brand-logo-full svg {
+    width: auto;
+    height: 30px;
+  }
+
+  .brand-divider {
+    width: 1px;
+    height: 22px;
+    background: var(--border);
+    margin: 0 0.15rem;
+    flex-shrink: 0;
   }
 
   .brand-title {

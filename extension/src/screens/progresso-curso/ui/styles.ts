@@ -45,6 +45,11 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     min-width: 0;
   }
 
+  .pc-brand .brand-logo.brand-logo-full,
+  .pc-brand .brand-logo.brand-logo-full svg {
+    height: 28px;
+  }
+
   .pc-title-group {
     display: flex;
     flex-direction: column;
@@ -270,7 +275,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   }
 
   .pc-bar-doing {
-    background: var(--accent);
+    background: var(--info);
     height: 100%;
   }
 
@@ -380,9 +385,74 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   }
 
   .course-marker.is-cursado { background: var(--success); }
-  .course-marker.is-cursando { background: var(--accent); }
+  .course-marker.is-cursando { background: var(--info); }
   .course-marker.is-disponivel { background: var(--dept-ck); }
   .course-marker.is-bloqueado { background: var(--text-muted); }
+
+  /* Banner de simulação de reprovação em cascata */
+  .sim-banner {
+    background: var(--bg-surface);
+    border: 1px solid var(--danger);
+    border-radius: var(--radius-md);
+    padding: var(--s-2) var(--s-3);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    flex-wrap: wrap;
+  }
+
+  .sim-banner-left {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .sim-banner-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--danger);
+    white-space: nowrap;
+  }
+
+  .sim-banner-chips {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .sim-banner-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--danger);
+    background: var(--danger-container);
+    color: var(--danger);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sim-banner-chip .svg-ico {
+    width: 12px;
+    height: 12px;
+  }
+
+  .sim-banner-summary {
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
 
   /* Área principal do Fluxograma: Board + Painel lateral opcional */
   .fc-stage {
@@ -410,7 +480,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   }
 
   .fc-workspace.has-inspector {
-    grid-template-columns: minmax(0, 1fr) 310px;
+    grid-template-columns: minmax(0, 1fr) 348px;
   }
 
   .board-frame {
@@ -466,6 +536,9 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   .legend-swatch.is-pre { background: var(--warning); }
   .legend-swatch.is-focus { background: var(--text-primary); }
   .legend-swatch.is-post { background: var(--tertiary); }
+  .legend-swatch.is-sim-failed { background: var(--danger); }
+  .legend-swatch.is-sim-direct { background: var(--danger); opacity: 0.7; }
+  .legend-swatch.is-sim-cascade { background: var(--warning); }
 
   .board-viewport {
     position: relative;
@@ -537,12 +610,32 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     opacity: 0.95;
   }
 
+  .edge-path.is-sim-direct {
+    stroke: var(--danger);
+    stroke-width: 2;
+    opacity: 0.95;
+  }
+
+  .edge-path.is-sim-cascade {
+    stroke: var(--warning);
+    stroke-width: 1.8;
+    opacity: 0.92;
+  }
+
   .edge-anchor.is-prereq-in {
     fill: var(--warning);
   }
 
   .edge-anchor.is-unlock-out {
     fill: var(--tertiary);
+  }
+
+  .edge-anchor.is-sim-direct {
+    fill: var(--danger);
+  }
+
+  .edge-anchor.is-sim-cascade {
+    fill: var(--warning);
   }
 
   .period-col {
@@ -616,7 +709,13 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   }
 
   .course-node.is-cursando {
-    border-color: var(--accent);
+    border-color: var(--info);
+    background: var(--info-soft);
+  }
+
+  .course-node.is-cursando:hover {
+    border-color: var(--info);
+    background: var(--info-soft);
   }
 
   .course-node.is-disponivel {
@@ -655,6 +754,28 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     opacity: 1;
   }
 
+  .course-node.is-sim-failed {
+    z-index: 3;
+    background: var(--danger-container);
+    border-color: var(--danger);
+    border-style: dashed;
+    opacity: 1;
+  }
+
+  .course-node.is-sim-direct {
+    z-index: 3;
+    background: var(--danger-container);
+    border-color: var(--danger);
+    opacity: 1;
+  }
+
+  .course-node.is-sim-cascade {
+    z-index: 3;
+    background: var(--warning-soft);
+    border-color: var(--warning);
+    opacity: 1;
+  }
+
   .course-rel-tag {
     display: none;
     align-items: center;
@@ -688,6 +809,21 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     background: var(--tertiary-soft);
     color: var(--tertiary);
     border: 1px solid var(--tertiary);
+  }
+
+  .course-node.is-sim-failed .course-rel-tag,
+  .course-node.is-sim-direct .course-rel-tag {
+    display: inline-flex;
+    background: var(--danger-container);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+  }
+
+  .course-node.is-sim-cascade .course-rel-tag {
+    display: inline-flex;
+    background: var(--warning-soft);
+    color: var(--warning);
+    border: 1px solid var(--warning);
   }
 
   .course-meta-row {
@@ -766,7 +902,7 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
   }
 
   .course-node.is-cursado .course-status-text { color: var(--success); }
-  .course-node.is-cursando .course-status-text { color: var(--accent); }
+  .course-node.is-cursando .course-status-text { color: var(--info); }
   .course-node.is-disponivel .course-status-text { color: var(--dept-ck-text); }
   .course-node.is-bloqueado .course-status-text { color: var(--text-muted); }
 
@@ -787,26 +923,60 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     gap: var(--s-3);
   }
 
+  .inspector-card.is-sim-active {
+    border-color: var(--danger);
+  }
+
   .inspector-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--s-2);
-    padding-bottom: var(--s-2);
-    border-bottom: 1px solid var(--border);
+  }
+
+  .inspector-head-copy {
+    min-width: 0;
+  }
+
+  .inspector-kicker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+
+  .inspector-code-pill {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-primary);
+    background: var(--bg-surface-low);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    padding: 1px 6px;
+  }
+
+  .inspector-nature {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
   }
 
   .inspector-title {
-    margin: 2px 0 0;
+    margin: 0;
+    font-family: var(--font-display);
     font-size: var(--fs-md);
     font-weight: 600;
+    letter-spacing: -0.02em;
     line-height: 1.3;
+    color: var(--text-primary);
   }
 
   .inspector-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s-2);
+    gap: 6px;
     font-size: var(--fs-xs);
     color: var(--text-secondary);
   }
@@ -818,6 +988,114 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     padding: 2px 8px;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  .inspector-meta .inspector-badge {
+    font-family: var(--font-sans);
+    font-weight: 600;
+  }
+
+  .inspector-meta .inspector-badge.is-cursado {
+    background: var(--success-soft);
+    border-color: var(--success);
+    color: var(--success);
+  }
+
+  .inspector-meta .inspector-badge.is-cursando {
+    background: var(--info-soft);
+    border-color: var(--info);
+    color: var(--info);
+  }
+
+  .inspector-meta .inspector-badge.is-sim-failed {
+    background: var(--danger-container);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .inspector-sim-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding: var(--s-3);
+    background: var(--bg-surface-low);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .inspector-impact-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: var(--radius-xs);
+    background: var(--warning-soft);
+    border: 1px solid var(--warning);
+    color: var(--warning);
+    font-size: var(--fs-xs);
+    line-height: 1.35;
+  }
+
+  .pc-btn-sim {
+    width: 100%;
+    height: 36px;
+    border-color: var(--border-field);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .pc-btn-sim:hover:not(:disabled) {
+    border-color: var(--danger);
+    background: var(--danger-container);
+    color: var(--danger);
+  }
+
+  .pc-btn-sim.is-active {
+    border-color: var(--danger);
+    background: var(--danger-container);
+    color: var(--danger);
+  }
+
+  .inspector-sim-note {
+    margin: 0;
+    font-size: var(--fs-xs);
+    line-height: 1.4;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sim-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  .sim-stat {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .sim-stat-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .sim-stat-val.is-direct { color: var(--danger); }
+  .sim-stat-val.is-cascade { color: var(--warning); }
+
+  .sim-stat-label {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
   }
 
   .inspector-section {
@@ -834,35 +1112,113 @@ export const PROGRESSO_CURSO_CSS = /* css */ `
     color: var(--text-muted);
   }
 
+  .equiv-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .equiv-chip {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+    background: var(--bg-surface-low);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    padding: 2px 7px;
+  }
+
   .inspector-list {
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
 
+  .inspector-list.is-scrollable {
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-field) transparent;
+  }
+
   .inspector-link-row {
     width: 100%;
     text-align: left;
-    border: 0;
-    border-bottom: 1px solid var(--border);
-    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    background: var(--bg-surface-low);
     color: var(--text-primary);
-    padding: 5px 2px;
+    padding: 7px 9px;
     font-family: var(--font-sans);
     font-size: var(--fs-xs);
     cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .inspector-link-row:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-field);
+  }
+
+  .inspector-row-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--s-2);
   }
 
-  .inspector-link-row:last-child {
-    border-bottom: 0;
+  .inspector-row-code {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--text-secondary);
+    flex-shrink: 0;
   }
 
-  .inspector-link-row:hover {
-    color: var(--accent);
+  .inspector-row-name {
+    color: var(--text-primary);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .inspector-row-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .inspector-row-period {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+
+  .inspector-wave-pill {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+    white-space: nowrap;
+  }
+
+  .inspector-wave-pill.is-direct {
+    background: var(--danger-container);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+  }
+
+  .inspector-wave-pill.is-cascade {
+    background: var(--warning-soft);
+    border: 1px solid var(--warning);
+    color: var(--warning);
   }
 
   /* Seção de Optativas abaixo do fluxograma */

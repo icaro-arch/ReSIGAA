@@ -1,5 +1,5 @@
 import { triggerClick } from '@/src/core/jsf-bridge';
-import { escHtml, ICONS, type ThemeName, UFC_BRASAO_SVG } from '@/src/ui/design-tokens';
+import { escHtml, ICONS, type ThemeName, UFC_LOGO_SVG } from '@/src/ui/design-tokens';
 import { parseProgressoCurso } from '../parser';
 import {
   createDefaultPlan,
@@ -60,12 +60,13 @@ export function mountProgressoCursoUI(
   let syncing = false;
   let syncFeedback: string | null = null;
 
-  const fcState: FlowchartState = existingUi?.fcState ?? {
-    search: '',
-    statusFilter: 'all',
-    density: 'comfortable',
-    selectedCode: null,
-    hoveredCode: null,
+  const fcState: FlowchartState = {
+    search: existingUi?.fcState?.search ?? '',
+    statusFilter: existingUi?.fcState?.statusFilter ?? 'all',
+    density: existingUi?.fcState?.density ?? 'comfortable',
+    selectedCode: existingUi?.fcState?.selectedCode ?? null,
+    hoveredCode: existingUi?.fcState?.hoveredCode ?? null,
+    simulatedFailedCodes: existingUi?.fcState?.simulatedFailedCodes ?? [],
   };
 
   const defaultStartSemester = inferStartingSemester(model.courses);
@@ -151,7 +152,8 @@ export function mountProgressoCursoUI(
         <header class="pc-topbar-wrap">
           <div class="pc-topbar">
             <div class="pc-brand">
-              ${UFC_BRASAO_SVG}
+              <div class="brand-logo brand-logo-full" aria-label="UFC">${UFC_LOGO_SVG}</div>
+              <span class="brand-divider" aria-hidden="true"></span>
               <div class="pc-title-group">
                 <h1 class="pc-title">Progresso no Curso</h1>
                 <p class="pc-subtitle">${escHtml(subtitleParts || 'Fluxograma e planejamento curricular')}</p>
@@ -435,6 +437,30 @@ export function mountProgressoCursoUI(
       }
       if (action === 'close-inspector') {
         fcState.selectedCode = null;
+        render();
+        return;
+      }
+      if (action === 'toggle-failure-sim') {
+        const code = actionBtn.getAttribute('data-course-code') ?? '';
+        if (code) {
+          const exists = fcState.simulatedFailedCodes.includes(code);
+          fcState.simulatedFailedCodes = exists
+            ? fcState.simulatedFailedCodes.filter((c) => c !== code)
+            : [...fcState.simulatedFailedCodes, code];
+          render();
+        }
+        return;
+      }
+      if (action === 'remove-failure-sim') {
+        const code = actionBtn.getAttribute('data-course-code') ?? '';
+        if (code) {
+          fcState.simulatedFailedCodes = fcState.simulatedFailedCodes.filter((c) => c !== code);
+          render();
+        }
+        return;
+      }
+      if (action === 'clear-failure-sim') {
+        fcState.simulatedFailedCodes = [];
         render();
         return;
       }
