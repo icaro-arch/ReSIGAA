@@ -154,6 +154,23 @@ describe('Camada Universal Nível 1 — Primitivos, Tokens e Segurança JSF', ()
     // Estilização monocromática de botões primários e secundários via tokens --sg-*
     expect(GLOBAL_CSS).toMatch(/background-color:\s*var\(--sg-bg-elevated\)\s*!important[\s\S]*?border:\s*1px solid var\(--sg-border-field\)\s*!important/);
     expect(GLOBAL_CSS).toMatch(/background-color:\s*var\(--sg-accent\)\s*!important;\s*color:\s*var\(--sg-on-accent\)\s*!important/);
+
+    // Modais ExtJS (Enviar Mensagem e Status da Mensagem) + tokens --sg-* no Nível 3
+    expect(GLOBAL_CSS).toContain('html.sigaa-level1-active,\n  html.sigaa-level3-active');
+    for (const sel of [
+      '.ext-el-mask',
+      '.x-window',
+      '#mensagem.x-window',
+      'table.enviaMsg',
+      '#destinatarios',
+      '#assunto-facade',
+      '#corpo-facade',
+      '#statusEnvio',
+      '.x-window.x-window-dlg',
+      '.ext-mb-text',
+    ]) {
+      expect(GLOBAL_CSS).toContain(sel);
+    }
   });
 
   it('não contém cores hex/rgb literais nem padrões decorativos banidos em LEVEL1_SCREEN_SECTIONS', () => {

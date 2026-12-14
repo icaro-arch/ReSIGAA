@@ -34,11 +34,6 @@ const CLOAK_CSS = /* css */ `
     display: none !important;
   }
 
-  html.sigaa-level3-active #mensagem.x-window {
-    background: ${THEME_TOKENS.light['bg-surface']} !important;
-    color: ${THEME_TOKENS.light['text-primary']} !important;
-  }
-
   html.sigaa-level3-active,
   html.sigaa-level3-active body {
     margin: 0 !important;

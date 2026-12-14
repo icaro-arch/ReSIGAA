@@ -608,35 +608,34 @@ function positionLegacyMessageDialog(doc: Document): void {
   const style = msgWin.getAttribute('style') ?? '';
   if (!msgWin.classList.contains('x-window') || /visibility\s*:\s*hidden/i.test(style)) return;
 
-  const rect = msgWin.getBoundingClientRect();
+  msgWin.style.height = 'auto';
   const vw = win.innerWidth || 1280;
   const vh = win.innerHeight || 720;
-  const boxW = Math.min(rect.width >= 320 ? rect.width : 700, vw - 24);
-  const boxH = Math.min(rect.height >= 160 ? rect.height : 280, vh - 24);
+  let rect = msgWin.getBoundingClientRect();
+  const boxW = Math.min(rect.width >= 320 ? rect.width : 640, vw - 24);
 
-  if (rect.width < 320) {
+  if (rect.width < 320 || rect.width > vw - 24) {
     msgWin.style.width = `${boxW}px`;
     const msgBody = msgWin.querySelector<HTMLElement>('.x-window-body');
     if (msgBody) {
-      msgBody.style.width = `${Math.max(280, boxW - 14)}px`;
+      msgBody.style.width = '100%';
     }
+    rect = msgWin.getBoundingClientRect();
   }
 
-  const outOfView =
-    rect.width < 320 || rect.right > vw - 8 || rect.left < 8 || rect.top < 8 || rect.bottom > vh - 8;
+  const boxH = Math.min(rect.height >= 160 ? rect.height : 360, vh - 24);
+  const scrollX = win.scrollX || 0;
+  const scrollY = win.scrollY || 0;
+  const left = Math.max(12, Math.round(scrollX + (vw - boxW) / 2));
+  const top = Math.max(12, Math.round(scrollY + (vh - boxH) / 2));
+  msgWin.style.left = `${left}px`;
+  msgWin.style.top = `${top}px`;
+  msgWin.style.maxWidth = `${vw - 24}px`;
 
-  if (outOfView) {
-    const left = Math.max(12, Math.round((vw - boxW) / 2));
-    const top = Math.max(12, Math.round((vh - boxH) / 2));
-    msgWin.style.left = `${left}px`;
-    msgWin.style.top = `${top}px`;
-    msgWin.style.maxWidth = `${vw - 24}px`;
-
-    for (const shadowEl of Array.from(doc.querySelectorAll<HTMLElement>('.x-shadow'))) {
-      shadowEl.style.left = `${left - 4}px`;
-      shadowEl.style.top = `${top + 3}px`;
-      shadowEl.style.width = `${boxW + 8}px`;
-    }
+  for (const shadowEl of Array.from(doc.querySelectorAll<HTMLElement>('.x-shadow'))) {
+    shadowEl.style.left = `${left - 4}px`;
+    shadowEl.style.top = `${top + 3}px`;
+    shadowEl.style.width = `${boxW + 8}px`;
   }
 }
 
