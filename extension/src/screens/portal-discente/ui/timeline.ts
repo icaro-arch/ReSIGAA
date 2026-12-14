@@ -24,15 +24,65 @@ export function shortUserName(name: string): string {
   return `${parts[0]} ${parts[1]}`;
 }
 
-export function formatLocationDisplay(raw: string): string {
+function formatRoomPart(part: string): string {
+  const clean = part.replace(/\s+/g, ' ').trim();
+  const blockSlash = /^(\d{3})\s*\/\s*(.+)$/.exec(clean);
+  if (blockSlash) {
+    const block = blockSlash[1]!;
+    const roomRaw = blockSlash[2]!.trim();
+    const room = /^\d+$/.test(roomRaw) ? `Sala ${roomRaw}` : roomRaw;
+    return `Bloco ${block} · ${room}`;
+  }
+  const blockSpaceSala = /^(Bloco\s+\d{3})\s+(Sala\s+.+)$/i.exec(clean);
+  if (blockSpaceSala) {
+    return `${blockSpaceSala[1]} · ${blockSpaceSala[2]}`;
+  }
+  return clean.replace(/\s+-\s+/g, ' · ');
+}
+
+export function formatLocationDisplay(raw: string, activeDay?: Weekday): string {
   const clean = raw.replace(/\s+/g, ' ').trim();
   if (!clean) return 'Local a definir';
-  const normalizedSep = clean.replace(/\s+-\s+/g, ' · ');
-  return normalizedSep.replace(
-    /\b(SEG|TER|QUA|QUI|SEX|SAB):\s*([^/]+?)\s*\/\s*(SEG|TER|QUA|QUI|SEX|SAB):\s*(.+)$/i,
-    (_m, d1: string, r1: string, d2: string, r2: string) =>
-      `${r1.trim()} (${d1.toUpperCase()}) / ${r2.trim()} (${d2.toUpperCase()})`,
+
+  // Ex.: "Bloco 707 - SEG: Sala 15/QUA: Sala 44"
+  const prefixedMulti = /^(.+?)\s+-\s+((?:SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-].+)$/i.exec(clean);
+  if (prefixedMulti) {
+    const prefix = formatRoomPart(prefixedMulti[1]!);
+    const rest = prefixedMulti[2]!;
+    const dayChunks = Array.from(
+      rest.matchAll(/\b(SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-]\s*([^/]+?)(?=\s*\/?\s*\b(?:SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-]|$)/gi),
+    );
+    if (dayChunks.length) {
+      if (activeDay) {
+        const match = dayChunks.find((m) => m[1]!.toUpperCase() === activeDay);
+        if (match) {
+          return `${prefix} · ${formatRoomPart(match[2]!.replace(/\/$/, ''))}`;
+        }
+      }
+      const joined = dayChunks
+        .map((m) => `${formatRoomPart(m[2]!.replace(/\/$/, ''))} (${m[1]!.toUpperCase()})`)
+        .join(' / ');
+      return `${prefix} · ${joined}`;
+    }
+  }
+
+  // Ex.: "Seg- 717/LACT 1 Qua - 707/32"
+  const multiDayPairs = Array.from(
+    clean.matchAll(/\b(SEG|TER|QUA|QUI|SEX|SAB)\s*[-:]\s*(.+?)(?=\s+\b(?:SEG|TER|QUA|QUI|SEX|SAB)\s*[-:]|$)/gi),
   );
+  if (multiDayPairs.length) {
+    if (activeDay) {
+      const match = multiDayPairs.find((m) => m[1]!.toUpperCase() === activeDay);
+      if (match) {
+        return formatRoomPart(match[2]!);
+      }
+    }
+    return multiDayPairs
+      .map((m) => `${formatRoomPart(m[2]!)} (${m[1]!.toUpperCase()})`)
+      .join(' / ');
+  }
+
+  return formatRoomPart(clean);
 }
 
 export function findMenuByKeywords(items: PortalMenuItem[], keywords: string[]): PortalMenuItem | undefined {
@@ -154,9 +204,10 @@ function findNextScheduledClass(day: Weekday, turmas: TurmaItem[]): { day: Weekd
 
     if (cur.kind === 'turma') {
       const rawLoc = cur.turma.local.trim();
-      const locDisplay = formatLocationDisplay(rawLoc);
+      const locDisplay = formatLocationDisplay(rawLoc, day);
+      const mapQuery = rawLoc ? locDisplay : '';
       const locPillHtml = rawLoc
-        ? `<button type="button" class="loc-pill" data-open-map-location="${escHtml(rawLoc)}" title="Ver ${escHtml(locDisplay)} no Mapa do Campus">${ICONS.pin}<span>${escHtml(locDisplay)}</span></button>`
+        ? `<button type="button" class="loc-pill" data-open-map-location="${escHtml(mapQuery)}" title="Ver ${escHtml(locDisplay)} no Mapa do Campus">${ICONS.pin}<span>${escHtml(locDisplay)}</span></button>`
         : `<span class="loc-pill is-static">${ICONS.pin}<span>Local a definir</span></span>`;
 
       htmlParts.push(`
@@ -170,8 +221,10 @@ function findNextScheduledClass(day: Weekday, turmas: TurmaItem[]): { day: Weekd
           <div class="slot-left">
             <span class="slot-time mono">${escHtml(cur.inicio)} - ${escHtml(cur.fim)}</span>
             <span class="slot-sep" aria-hidden="true">·</span>
-            <span class="slot-title">${escHtml(toTitleCase(cur.turma.nomeDisciplina))}</span>
-            <span class="slot-turma">Turma ${escHtml(cur.turma.codigoTurma)}</span>
+            <span class="slot-course-inline">
+              <span class="slot-title">${escHtml(toTitleCase(cur.turma.nomeDisciplina))}</span>
+              <span class="slot-turma">Turma ${escHtml(cur.turma.codigoTurma)}</span>
+            </span>
             ${stateLabel ? `<span class="slot-state">${escHtml(stateLabel)}</span>` : ''}
           </div>
           <div class="slot-right">

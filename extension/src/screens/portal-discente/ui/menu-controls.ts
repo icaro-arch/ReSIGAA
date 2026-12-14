@@ -30,6 +30,7 @@ export function setupMenuDrawerAndSearch(
   callbacks: MenuSearchCallbacks = {},
 ): { focusSearch: () => void; closeOverlays: () => void } {
   const drawer = shadow.getElementById('cat-drawer')!;
+  const drawerBackdrop = shadow.getElementById('drawer-backdrop');
   const drawerPanel = shadow.getElementById('cat-drawer-panel') ?? drawer;
   const menuBtn = shadow.getElementById('btn-menu-dropdown');
   const searchInput = shadow.getElementById('menu-search') as HTMLInputElement;
@@ -39,9 +40,12 @@ export function setupMenuDrawerAndSearch(
   function closeDrawer() {
     activeCat = -1;
     drawer.hidden = true;
+    if (drawerBackdrop) drawerBackdrop.hidden = true;
     menuBtn?.setAttribute('aria-expanded', 'false');
     shadow.querySelectorAll('[data-cat-idx]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
   }
+
+  drawerBackdrop?.addEventListener('click', closeDrawer);
 
   function bindMenuItemTriggers(container: ParentNode) {
     container.querySelectorAll<HTMLElement>('[data-menu-idx]').forEach((btn) => {
@@ -118,6 +122,7 @@ export function setupMenuDrawerAndSearch(
     `;
 
     drawer.hidden = false;
+    if (drawerBackdrop) drawerBackdrop.hidden = false;
     drawerPanel.querySelector('[data-close-drawer]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       closeDrawer();

@@ -370,14 +370,29 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     expect(passport.textContent).toContain('Carga Semestre');
 
     expect(shadow.querySelector('.semester-pill')?.textContent).toContain('Semestre 2026.2');
+    expect(shadow.querySelector('.brand-ufc')?.textContent).toBe('UFC');
     expect(shadow.querySelector('.filter-pills')).toBeNull();
     expect(shadow.innerHTML).toContain('Turma 01 · DC/UFC');
     expect(shadow.innerHTML).toContain('0/16</span>h');
 
-    // Alternar dia no Schedule Hub
+    // Alternar dia no Schedule Hub e verificar normalização de localização por dia
     const segBtn = shadow.querySelector<HTMLElement>('[data-day-btn="SEG"]')!;
     segBtn.click();
     expect(segBtn.classList.contains('active')).toBe(true);
+    expect(shadow.getElementById('hub-body')!.textContent).toContain('Bloco 707 · Sala 15');
+    expect(shadow.getElementById('hub-body')!.textContent).toContain('Bloco 717 · LACT 1');
+
+    const quaBtn = shadow.querySelector<HTMLElement>('[data-day-btn="QUA"]')!;
+    quaBtn.click();
+    expect(shadow.getElementById('hub-body')!.textContent).toContain('Bloco 707 · Sala 44');
+    expect(shadow.getElementById('hub-body')!.textContent).toContain('Bloco 707 · Sala 32');
+
+    // Alternar para Cardápio do RU e verificar preservação ao remontar (troca de tema)
+    shadow.getElementById('hub-mode-ru')!.click();
+    expect(shadow.getElementById('hub-mode-ru')!.classList.contains('is-active')).toBe(true);
+    mountPortalDiscenteUI(doc, shadow, 'light', () => {});
+    expect(shadow.getElementById('hub-mode-ru')!.classList.contains('is-active')).toBe(true);
+    expect(shadow.querySelector<HTMLElement>('[data-day-btn="QUA"]')?.classList.contains('active')).toBe(true);
 
     // Alternar para Matriz Semanal dentro do Hub
     shadow.getElementById('hub-mode-week')!.click();
@@ -416,8 +431,7 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     mountPortalDiscenteUI(portalDoc2, shadow2, 'dark', () => {});
     expect(shadow2.innerHTML).toContain('Último material:');
     expect(shadow2.innerHTML).toContain('Lista_2');
-    expect(shadow2.innerHTML).toContain('Última notícia:');
-    expect(shadow2.innerHTML).toContain('06/10 · Data da AV2');
+    expect(shadow2.querySelectorAll('.snapshot-pill')).toHaveLength(1);
     expect(shadow2.innerHTML).not.toContain('Vigência:');
     expect(shadow2.innerHTML).not.toContain('Nova notícia cadastrada');
     localStorage.clear();
@@ -894,6 +908,13 @@ describe('Real UFC Captures — Screen Detector & Parsers', () => {
     const seedHost = avaSeed.createElement('div');
     avaSeed.body.appendChild(seedHost);
     mountAvaUI(avaSeed, seedHost.attachShadow({ mode: 'open' }), 'dark', () => {}, () => {});
+
+    // Simula disciplina com notícia e sem material ainda (1 pill por cartão)
+    const rawAvaCache = JSON.parse(localStorage.getItem('sigaa_nocturne_ava_cache_v1') || '{}');
+    if (rawAvaCache.CB0706) {
+      delete rawAvaCache.CB0706.ultimoMaterial;
+      localStorage.setItem('sigaa_nocturne_ava_cache_v1', JSON.stringify(rawAvaCache));
+    }
 
     // 2. No Portal, clica na notícia "06/10 · Data da AV2"
     const portalDoc = loadCapture('menu-de-navegacao-do-discente/2026-11-09T13-59-55_bn45.html');

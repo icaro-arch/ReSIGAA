@@ -22,7 +22,7 @@ export const PORTAL_CSS = /* css */ `
 
   .topbar {
     position: static;
-    max-width: 1380px;
+    max-width: 1120px;
     margin: 0 auto;
     padding: 0 1.5rem;
     min-width: 0;
@@ -39,7 +39,7 @@ export const PORTAL_CSS = /* css */ `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1.25rem;
+    gap: 1rem;
     min-height: 58px;
     padding: 0.45rem 0;
     min-width: 0;
@@ -51,12 +51,12 @@ export const PORTAL_CSS = /* css */ `
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 0.7rem;
+    gap: 0.55rem;
   }
 
   .brand-logo {
-    width: 26px;
-    height: 44px;
+    width: 24px;
+    height: 40px;
     padding: 0;
     border-radius: 0;
     background: transparent;
@@ -73,10 +73,20 @@ export const PORTAL_CSS = /* css */ `
     height: 100%;
   }
 
+  .brand-ufc {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    line-height: 1;
+  }
+
   .brand-divider {
     width: 1px;
-    height: 26px;
+    height: 22px;
     background: var(--border);
+    margin: 0 0.15rem;
     flex-shrink: 0;
   }
 
@@ -284,6 +294,18 @@ export const PORTAL_CSS = /* css */ `
   }
 
   /* Floating Menu Drawer (#cat-drawer) */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    top: 58px;
+    z-index: 55;
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  .drawer-backdrop[hidden] {
+    display: none;
+  }
+
   .drawer-wrap {
     position: absolute;
     top: 100%;
@@ -296,7 +318,7 @@ export const PORTAL_CSS = /* css */ `
 
   .cat-drawer {
     pointer-events: auto;
-    max-width: 1380px;
+    max-width: 1120px;
     margin: 0 auto;
     max-height: min(72vh, 600px);
     overflow-y: auto;
@@ -550,7 +572,7 @@ export const PORTAL_CSS = /* css */ `
     top: 100%;
     left: 0;
     right: 0;
-    max-width: 1380px;
+    max-width: 1120px;
     margin: 0 auto;
     padding: 0.45rem 1.5rem 0;
     z-index: 65;
@@ -805,7 +827,7 @@ export const PORTAL_CSS = /* css */ `
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
-    background: var(--bg-elevated);
+    background: var(--bg-app);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     padding: 0.2rem;
@@ -837,15 +859,18 @@ export const PORTAL_CSS = /* css */ `
     color: var(--text-primary);
   }
 
-  .seg-btn.active {
-    background: var(--bg-hover);
+  .seg-btn.active,
+  .seg-btn.is-active {
+    background: var(--bg-elevated);
+    border-color: var(--border-strong);
     color: var(--text-primary);
     font-weight: 600;
   }
 
-  :host([data-theme="light"]) .seg-btn.active {
+  :host([data-theme="light"]) .seg-btn.active,
+  :host([data-theme="light"]) .seg-btn.is-active {
     background: var(--bg-surface);
-    border-color: var(--border);
+    border-color: var(--border-strong);
   }
 
   .seg-btn .svg-ico {
@@ -1045,6 +1070,14 @@ export const PORTAL_CSS = /* css */ `
     font-size: 0.8rem;
   }
 
+  .slot-course-inline {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.5rem;
+    min-width: 0;
+  }
+
   .slot-title {
     font-family: var(--font-sans);
     font-size: var(--fs-base);
@@ -1142,7 +1175,7 @@ export const PORTAL_CSS = /* css */ `
   .gap-line {
     flex: 1;
     height: 0;
-    border-top: 1px dotted var(--border);
+    border-top: 1px dotted var(--border-strong);
   }
 
   .custom-badge {
@@ -1536,8 +1569,19 @@ export const PORTAL_CSS = /* css */ `
 
   .inset-line .mono {
     color: var(--text-secondary);
-    font-size: var(--fs-xs);
+    font-size: 0.72rem;
     font-weight: 500;
+  }
+
+  .sched-wrap {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.35rem;
+    min-width: 0;
+  }
+
+  .sched-seg {
+    white-space: nowrap;
   }
 
   .card-loc-btn {
@@ -1592,7 +1636,7 @@ export const PORTAL_CSS = /* css */ `
     padding: 0.42rem 0.65rem;
     border-radius: var(--radius-sm);
     background: var(--bg-elevated);
-    border: 1px solid var(--border);
+    border: 0;
     color: var(--text-secondary);
     font-family: var(--font-sans);
     font-size: var(--fs-xs);
@@ -2157,6 +2201,27 @@ export const PORTAL_CSS = /* css */ `
     }
     .slot-right {
       width: 100%;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .topbar-main .search-kbd {
+      display: none;
+    }
+    .topbar-main .search-input {
+      padding-right: 0.85rem;
+    }
+    .user-trigger-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .slot-left {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.18rem;
+    }
+    .slot-sep {
+      display: none;
     }
   }
 

@@ -45,6 +45,14 @@ const WEEKDAY_STRIP_LABELS: Record<Weekday, string> = {
   SAB: 'Sáb',
 };
 
+interface PortalHubState {
+  hubMode: 'ru' | 'day' | 'week';
+  selectedDay: Weekday;
+  weekOffset: number;
+}
+
+const PORTAL_HUB_STATE = new WeakMap<ShadowRoot, PortalHubState>();
+
 export function mountPortalDiscenteUI(
   doc: Document,
   shadow: ShadowRoot,
@@ -59,7 +67,8 @@ export function mountPortalDiscenteUI(
   const diffToMon = (now.getDay() + 6) % 7;
   mondayBase.setDate(now.getDate() - diffToMon);
 
-  let weekOffset = 0;
+  const savedHubState = PORTAL_HUB_STATE.get(shadow);
+  let weekOffset = savedHubState?.weekOffset ?? 0;
 
   function getWeekDate(offset: number, wd: Weekday): Date {
     const idx = ALL_WEEKDAYS.indexOf(wd);
@@ -78,9 +87,14 @@ export function mountPortalDiscenteUI(
   }
 
   const todayWd = JS_DAY_TO_WEEKDAY[now.getDay()] ?? 'SEG';
-  let selectedDay: Weekday = todayWd;
-  let hubMode: 'ru' | 'day' | 'week' = 'day';
+  let selectedDay: Weekday = savedHubState?.selectedDay ?? todayWd;
+  let hubMode: 'ru' | 'day' | 'week' = savedHubState?.hubMode ?? 'day';
   let selectedDate = getWeekDate(weekOffset, selectedDay);
+
+  function persistHubState() {
+    PORTAL_HUB_STATE.set(shadow, { hubMode, selectedDay, weekOffset });
+  }
+  persistHubState();
 
   function renderDayStripHtml(): string {
     return ALL_WEEKDAYS.map((key) => {
@@ -355,12 +369,16 @@ export function mountPortalDiscenteUI(
   });
 
   function updateHubView() {
+    persistHubState();
     selectedDate = getWeekDate(weekOffset, selectedDay);
     hubDateTitle.textContent = formatPtDate(selectedDate);
 
     btnModeRu.classList.toggle('active', hubMode === 'ru');
+    btnModeRu.classList.toggle('is-active', hubMode === 'ru');
     btnModeDay.classList.toggle('active', hubMode === 'day');
+    btnModeDay.classList.toggle('is-active', hubMode === 'day');
     btnModeWeek.classList.toggle('active', hubMode === 'week');
+    btnModeWeek.classList.toggle('is-active', hubMode === 'week');
     dayRow.hidden = hubMode === 'week';
     if (addEventBar) addEventBar.hidden = hubMode !== 'day';
 
@@ -378,6 +396,10 @@ export function mountPortalDiscenteUI(
     }
     bindTurmaTriggers(hubBody);
     bindEventDeleteTriggers(hubBody);
+  }
+
+  if (hubMode !== 'day') {
+    updateHubView();
   }
 
   bindEventDeleteTriggers(hubBody);

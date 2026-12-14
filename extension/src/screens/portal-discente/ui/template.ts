@@ -60,6 +60,7 @@ export function renderPortalShell(params: PortalShellParams): string {
           <div class="topbar-main">
             <div class="brand">
               <div class="brand-logo" aria-label="UFC">${UFC_BRASAO_SVG}</div>
+              <span class="brand-ufc">UFC</span>
               <span class="brand-divider" aria-hidden="true"></span>
               <div class="brand-copy">
                 <h1 class="brand-title">SIGAA</h1>
@@ -122,6 +123,7 @@ export function renderPortalShell(params: PortalShellParams): string {
           </div>
         </header>
 
+        <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
         <div class="drawer-wrap">
           <div id="cat-drawer" class="cat-drawer" hidden>
             ${
@@ -218,7 +220,7 @@ export function renderPortalShell(params: PortalShellParams): string {
                   .join('')}
                 <button type="button" class="btn btn-sm" id="btn-guia-academico">
                   ${ICONS.graduation}
-                  <span>Guia acadêmico</span>
+                  <span>Guia Acadêmico</span>
                 </button>
                 <a
                   class="btn btn-sm passport-lib-btn"
@@ -251,7 +253,7 @@ export function renderPortalShell(params: PortalShellParams): string {
             <h2 class="hub-title" id="hub-date-title">${escHtml(formattedDate)}</h2>
 
             <div class="segmented-switch" role="tablist" aria-label="Modo de visualização da agenda">
-              <button type="button" class="seg-btn active" id="hub-mode-day">Hoje</button>
+              <button type="button" class="seg-btn active is-active" id="hub-mode-day">Hoje</button>
               <button type="button" class="seg-btn" id="hub-mode-week">Semana</button>
               <button type="button" class="seg-btn" id="btn-agenda">Calendário</button>
               <button type="button" class="seg-btn" id="hub-mode-ru">${ICONS.utensils}<span>Cardápio do RU</span></button>
@@ -359,22 +361,19 @@ export function renderPortalShell(params: PortalShellParams): string {
                             ${
                               snap.ultimoMaterial
                                 ? `<div class="snapshot-pill">${ICONS.fileText}<span class="snapshot-val" title="${escHtml(snap.ultimoMaterial)}">Último material: <strong>${escHtml(snap.ultimoMaterial)}</strong></span></div>`
-                                : ''
-                            }
-                            ${
-                              noticiaTexto && snap.ultimoAviso
-                                ? `<button
-                                    type="button"
-                                    class="snapshot-pill snapshot-link"
-                                    data-open-notice="${escHtml(t.idTurma)}"
-                                    data-notice-code="${escHtml(t.codigoDisciplina)}"
-                                    data-notice-id="${escHtml(snap.ultimoAvisoId ?? '')}"
-                                    data-notice-title="${escHtml(snap.ultimoAviso)}"
-                                    title="Abrir notícia: ${escHtml(snap.ultimoAviso)}"
-                                  >${ICONS.megaphone}<span class="snapshot-val">Última notícia: <strong>${escHtml(noticiaTexto)}</strong></span></button>`
-                                : !snap.ultimoMaterial && snap.proximaAtividade
-                                  ? `<div class="snapshot-pill">${ICONS.calendar}<span class="snapshot-val" title="${escHtml(snap.proximaAtividade)}">Atividade: <strong>${escHtml(snap.proximaAtividade)}</strong></span></div>`
-                                  : ''
+                                : noticiaTexto && snap.ultimoAviso
+                                  ? `<button
+                                      type="button"
+                                      class="snapshot-pill snapshot-link"
+                                      data-open-notice="${escHtml(t.idTurma)}"
+                                      data-notice-code="${escHtml(t.codigoDisciplina)}"
+                                      data-notice-id="${escHtml(snap.ultimoAvisoId ?? '')}"
+                                      data-notice-title="${escHtml(snap.ultimoAviso)}"
+                                      title="Abrir notícia: ${escHtml(snap.ultimoAviso)}"
+                                    >${ICONS.megaphone}<span class="snapshot-val">Última notícia: <strong>${escHtml(noticiaTexto)}</strong></span></button>`
+                                  : snap.proximaAtividade
+                                    ? `<div class="snapshot-pill">${ICONS.calendar}<span class="snapshot-val" title="${escHtml(snap.proximaAtividade)}">Atividade: <strong>${escHtml(snap.proximaAtividade)}</strong></span></div>`
+                                    : ''
                             }
                           </div>
                         `
@@ -385,6 +384,16 @@ export function renderPortalShell(params: PortalShellParams): string {
                       const attPct = Math.round(att.ratio * 100);
                       const rawLoc = t.local.trim();
                       const locDisplay = formatLocationDisplay(rawLoc);
+                      const schedSegs = schedSummary.split(' / ');
+                      const schedHtml =
+                        schedSegs.length > 1
+                          ? schedSegs
+                              .map(
+                                (seg, i) =>
+                                  `<span class="sched-seg">${escHtml(seg)}${i < schedSegs.length - 1 ? ' /' : ''}</span>`,
+                              )
+                              .join(' ')
+                          : escHtml(schedSummary);
 
                       return `
                         <article
@@ -403,7 +412,7 @@ export function renderPortalShell(params: PortalShellParams): string {
                             <div class="turma-meta-lines">
                               <div class="inset-line">
                                 ${ICONS.clock}
-                                <span class="mono">${escHtml(schedSummary)}</span>
+                                <span class="mono sched-wrap">${schedHtml}</span>
                               </div>
                               ${
                                 rawLoc
