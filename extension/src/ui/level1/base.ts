@@ -4,9 +4,12 @@ export const LEVEL1_BASE_CSS = /* css */ `
     background-color: var(--sg-bg-app) !important;
     background-image: none !important;
     color: var(--sg-text-primary) !important;
+    width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
+    margin: 0 !important;
     overflow-x: hidden !important;
+    box-sizing: border-box !important;
   }
 
   html.sigaa-level1-active body {

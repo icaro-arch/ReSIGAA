@@ -4,6 +4,9 @@ export const LEVEL1_CHROME_CSS = /* css */ `
   }
 
   html.sigaa-level1-active #container {
+    display: block !important;
+    float: none !important;
+    position: static !important;
     max-width: min(1240px, 100%) !important;
     width: 100% !important;
     min-width: 0 !important;
@@ -22,6 +25,8 @@ export const LEVEL1_CHROME_CSS = /* css */ `
   html.sigaa-level1-active #menu-acessibilidade {
     font-size: var(--sg-fs-xs) !important;
     color: var(--sg-text-muted) !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     background: none !important;
     background-color: transparent !important;
     background-image: none !important;
@@ -52,7 +57,9 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     border-bottom: 1px solid var(--sg-border) !important;
     margin-bottom: var(--sg-s-6) !important;
     height: auto !important;
+    width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
     box-sizing: border-box !important;
     overflow-x: hidden !important;
   }
@@ -65,6 +72,7 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     padding: var(--sg-s-2) 0 !important;
     border-bottom: 1px solid var(--sg-border) !important;
     height: auto !important;
+    width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
     box-sizing: border-box !important;
@@ -111,9 +119,13 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     justify-content: space-between !important;
     gap: var(--sg-s-3) var(--sg-s-6) !important;
     padding: var(--sg-s-3) 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     height: auto !important;
     min-height: 0 !important;
     position: static !important;
+    box-sizing: border-box !important;
   }
 
   html.sigaa-level1-active #menu-usuario {
@@ -121,6 +133,8 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     position: static !important;
     float: none !important;
     width: auto !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -246,6 +260,9 @@ export const LEVEL1_CHROME_CSS = /* css */ `
   html.sigaa-level1-active #conteudo-principal:not(:has(#conteudo)),
   html.sigaa-level1-active:not(.sigaa-l1-report) body > form:not(:empty),
   html.sigaa-level1-active:not(.sigaa-l1-report) body > table:not(.rich-mp-content-table) {
+    display: block !important;
+    float: none !important;
+    position: static !important;
     background-color: var(--sg-bg-surface) !important;
     background-image: none !important;
     border: 1px solid var(--sg-border-subtle) !important;
@@ -355,6 +372,11 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     font-size: var(--sg-fs-xs) !important;
     padding: var(--sg-s-4) 0 !important;
     margin-top: var(--sg-s-6) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
   }
 
   html.sigaa-level1-active #rodape a {

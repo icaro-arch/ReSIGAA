@@ -703,9 +703,10 @@ export function mountCampusMapModal(
     }
 
     const matchingTurmas = turmaEntries.filter((e) => e.place?.id === place.id);
-    const roomText =
+    const rawRoomText =
       activeRoomLabel ||
       (matchingTurmas.length === 1 && matchingTurmas[0]?.roomLabel ? matchingTurmas[0].roomLabel : '');
+    const roomText = rawRoomText.replace(/^[\s·\-–—|/,;:]+|[\s·\-–—|/,;:]+$/g, '').trim();
 
     detailEl.innerHTML = `
       <div class="campus-map-detail-info">

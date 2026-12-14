@@ -51,10 +51,24 @@ export const LEVEL1_REPORTS_CSS = /* css */ `
     flex: 0 0 auto !important;
   }
 
+  html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho #ufrn {
+    order: 1 !important;
+  }
+
   html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho #texto {
+    order: 2 !important;
     flex: 1 1 240px !important;
     min-width: 0 !important;
     text-align: center !important;
+  }
+
+  html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho #sinfo {
+    order: 3 !important;
+    margin-left: auto !important;
+  }
+
+  html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho .clear {
+    display: none !important;
   }
 
   html.sigaa-level1-active.sigaa-l1-report #relatorio-cabecalho :is(#ufrn, #sinfo, #texto, h1, h2, h3, h4, p, td, th, span) {
@@ -119,6 +133,10 @@ export const LEVEL1_REPORTS_CSS = /* css */ `
     line-height: 1.5 !important;
   }
 
+  html.sigaa-level1-active.sigaa-l1-report :is(#autenticacao, .autenticacao) :is(span, strong, b, em) {
+    color: var(--sg-danger) !important;
+  }
+
   html.sigaa-level1-active.sigaa-l1-report :is(#relatorio-container, #relatorio-paisagem-container, #relatorio, #relatorio-rodape) :is(
     font[color],
     [style*="color: red" i],
@@ -137,8 +155,12 @@ export const LEVEL1_REPORTS_CSS = /* css */ `
     [style*="color:#8b0000" i],
     [style*="color: #900" i],
     [style*="color:#900" i],
+    [style*="color: #922" i],
+    [style*="color:#922" i],
     [style*="color: #990000" i],
     [style*="color:#990000" i],
+    [style*="color: #992222" i],
+    [style*="color:#992222" i],
     [style*="color: #a00" i],
     [style*="color:#a00" i],
     [style*="color: #aa0000" i],
