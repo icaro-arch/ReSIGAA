@@ -4,10 +4,10 @@ Sistema visual compartilhado entre as telas Shadow DOM (Nível 3), a camada univ
 
 ## 1. Princípios
 
-1. **Clareza acadêmica acima de ornamento:** 90–95% de neutros frios (zinc/slate no escuro, cinza GitHub/Notion no claro), um único acento primário azul institucional (`#6cb6ff` / `#0969da`) para ação principal, indicador ativo e foco.
+1. **Clareza acadêmica acima de ornamento:** 95%+ de neutros monocromáticos foscos (`#0a0a0b` / `#121214` / `#f4f4f5` no escuro, `#f8f8f7` / `#ffffff` / `#18181b` no claro), sem tons azulados, ardósia ou roxos; acento primário invertido monocromático (`#f4f4f5` sobre `#0a0a0b` no escuro; `#18181b` sobre `#ffffff` no claro) para ação principal, indicador ativo e foco, mantendo cores de alerta estritamente contidas (`danger`, `warning`, `success`).
 2. **Hierarquia por tipo, peso e divisória:** usar espaçamento e linhas de 1px (`--border` / `--border-subtle`) antes de criar novas caixas; cards estáticos usam `1px solid var(--border-subtle)` sem `box-shadow`, reservando sombras apenas para modais, popovers e dropdowns.
 3. **Sem efeito de modelo pronto:** zero brilhos, barras laterais grossas, cards aninhados ou texto de marketing.
-4. **Paridade entre temas e acessibilidade:** ambos os temas (`dark` padrão e `light`) mantêm contraste WCAG AA (≥ 4,5:1 para texto e ≥ 3,0:1 para bordas de campo e foco). A pílula `#sigaa-control-pill` oferece alternância rápida de tema (Nível 1 e Nível 3) e botão neutro `Ver Original` / `Ativar UI Moderna`, com folga inferior mínima de `64px` nos containers principais.
+4. **Paridade entre temas e acessibilidade:** ambos os temas (`dark` padrão e `light`) mantêm contraste WCAG AA (≥ 4,5:1 para texto e ≥ 3,0:1 para bordas de campo e foco). A pílula `#sigaa-control-pill` (`--bg-surface`, `1px solid --border`, indicador neutro `#71717a`) oferece alternância rápida de tema (Nível 1 e Nível 3) e botão neutro `Ver Original` / `Ativar UI Moderna`, com folga inferior mínima de `64px` nos containers principais. O orquestrador garante `<meta name="viewport" content="width=device-width, initial-scale=1">` via `ensureViewportMeta()` quando a UI moderna está ativa.
 5. **Segurança JSF absoluta:** o DOM original e seus formulários `javax.faces.ViewState` permanecem intactos; impressão usa o CSS original do SIGAA.
 
 ## 2. Tokens (`extension/src/ui/design-tokens.ts`)
@@ -18,30 +18,31 @@ Fonte única exportada por `THEME_TOKENS` e `SCALE_TOKENS`.
 
 | Token | Dark (padrão) | Light | Uso |
 |---|---|---|---|
-| `bg-app` / `bg-surface-lowest` | `#0d0f12` | `#f6f8fa` | Canvas da página |
-| `bg-surface-low` | `#13161b` | `#eef1f5` | Faixas secundárias, cabeçalhos de modal/menu |
-| `bg-surface` / `bg-glass` | `#171a20` | `#ffffff` | Superfície principal (`#conteudo`, cards) |
-| `bg-elevated` | `#1e222a` | `#ffffff` | Botões neutros, menus flutuantes, hover de cards |
-| `bg-hover` | `#262b35` | `#eaeef2` | Hover em linhas de tabela e itens de menu |
-| `bg-field` | `#101318` | `#ffffff` | Fundo de `input`, `select` e `textarea` |
-| `border` | `rgba(255, 255, 255, 0.08)` | `rgba(31, 35, 40, 0.09)` | Divisórias internas e linhas de tabela |
-| `border-subtle` | `rgba(255, 255, 255, 0.13)` | `rgba(31, 35, 40, 0.15)` | Borda de superfície e separador de seções |
-| `border-strong` | `rgba(108, 182, 255, 0.36)` | `rgba(9, 105, 218, 0.34)` | Destaque de card ativo ou foco |
-| `border-field` | `#636e7b` | `#6e7781` | Borda de campos de formulário e botões (≥ 3:1) |
-| `text-primary` | `#eceff4` | `#1f2328` | Títulos, texto principal e células |
-| `text-secondary` | `#c0c7d2` | `#424a53` | Rótulos de formulário e descrições |
-| `text-muted` | `#949eab` | `#57606a` | Metadados, placeholders, legendas e rodapé (≥ 4,5:1) |
-| `accent` / `focus-ring` | `#6cb6ff` | `#0969da` | Botão primário, aba ativa, anel de foco |
-| `accent-hover` | `#8cc7ff` | `#0550ae` | Hover do botão primário |
-| `on-accent` | `#071324` | `#ffffff` | Texto sobre `accent` |
-| `accent-soft` | `rgba(108, 182, 255, 0.14)` | `rgba(9, 105, 218, 0.10)` | Seleção e paginação ativa |
-| `link` / `link-hover` | `#79c0ff` / `#a5d6ff` | `#0969da` / `#0550ae` | Links de texto |
-| `secondary` / `success` | `#56d39a` | `#1a7f37` | Estado positivo / regular |
-| `warning` | `#f2b84b` | `#9a6700` | Avisos e alerta de limite |
-| `danger` | `#ff8b8b` | `#cf222e` | Erros de validação e zona crítica |
-| `danger-container` | `rgba(185, 28, 28, 0.28)` | `rgba(207, 34, 46, 0.10)` | Fundo de lista de erros |
-| `dept-{ck,cb,cd,eng,outros}` | Azuis/verdes/ocre/terracota/ardósia frios | Tons escuros saturados | Indicadores discretos de área (com variantes `-text` e `-soft`) |
-| `shadow-sm` / `shadow-md` | `0 1px 3px ...` / `0 10px ...` | `0 1px 3px ...` / `0 8px ...` | Exclusivo para modais, popovers, dropdowns e pílula flutuante |
+| `bg-app` / `bg-surface-lowest` | `#0a0a0b` | `#f8f8f7` | Canvas da página |
+| `bg-surface-low` | `#0e0e10` | `#f1f1ef` | Faixas secundárias, cabeçalhos de modal/menu |
+| `bg-surface` / `bg-glass` | `#121214` | `#ffffff` | Superfície principal (`#conteudo`, cards) |
+| `bg-elevated` | `#18181b` | `#ffffff` | Botões neutros, menus flutuantes, hover de cards |
+| `bg-hover` | `#1f1f23` | `#ededeb` | Hover em linhas de tabela e itens de menu |
+| `bg-field` | `#0e0e10` | `#ffffff` | Fundo de `input`, `select` e `textarea` |
+| `border` / `border-subtle` | `#242427` | `#e4e4e7` | Divisórias internas, borda de superfície e seções |
+| `border-strong` | `#3f3f46` | `#d4d4d8` | Destaque de card ativo ou foco |
+| `border-field` | `#6b6b73` | `#71717a` | Borda de campos de formulário e botões (≥ 3:1) |
+| `text-primary` | `#f4f4f5` | `#18181b` | Títulos, texto principal e células |
+| `text-secondary` | `#a1a1aa` | `#52525b` | Rótulos de formulário e descrições |
+| `text-muted` | `#8e8e98` | `#63636e` | Metadados, placeholders, legendas e rodapé (≥ 4,5:1) |
+| `text-subtle` | `#71717a` | `#71717a` | Indicadores neutros sutis e detalhes de baixo peso |
+| `accent` | `#f4f4f5` | `#18181b` | Botão primário e aba ativa (monocromático invertido) |
+| `accent-hover` | `#e4e4e7` | `#27272a` | Hover do botão primário |
+| `on-accent` | `#0a0a0b` | `#ffffff` | Texto sobre `accent` |
+| `accent-soft` | `rgba(244, 244, 245, 0.08)` | `rgba(24, 24, 27, 0.06)` | Seleção e paginação ativa |
+| `focus-ring` | `#a1a1aa` | `#52525b` | Anel de foco acessível (≥ 3:1) |
+| `link` / `link-hover` | `#e4e4e7` / `#ffffff` | `#18181b` / `#3f3f46` | Links de texto |
+| `secondary` / `success` | `#71c29a` | `#166534` | Estado positivo / regular (alerta contido) |
+| `warning` | `#d9a45b` | `#a16207` | Avisos e alerta de limite (alerta contido) |
+| `danger` / `tertiary` | `#e56b6f` | `#b9383c` | Erros de validação e zona crítica (alerta contido) |
+| `danger-container` | `rgba(229, 107, 111, 0.14)` | `rgba(185, 56, 60, 0.10)` | Fundo de lista de erros |
+| `dept-{ck,cb,cd,eng,outros}` | Tons monocromáticos zinc/stone | Tons neutros escuros zinc/stone | Indicadores discretos (com `-text` e `-soft`) e `COURSE_PALETTE` neutra |
+| `shadow-sm` / `shadow-md` | `0 1px 2px rgba(0, 0, 0, 0.4)` / `0 12px 32px rgba(0, 0, 0, 0.65)` | `0 1px 2px rgba(24, 24, 27, 0.06)` / `0 10px 28px rgba(24, 24, 27, 0.10)` | Exclusivo para modais, popovers, dropdowns e pílula flutuante |
 
 ## 3. Escalas (`SCALE_TOKENS`)
 

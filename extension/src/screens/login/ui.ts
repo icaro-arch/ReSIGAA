@@ -89,8 +89,8 @@ const LOGIN_CSS = /* css */ `
     min-height: 40px;
     padding: 0.65rem 0.85rem;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-elevated);
+    border: 1px solid var(--border-field);
+    background: var(--bg-field);
     color: var(--text-primary);
     font: inherit;
     font-size: 0.92rem;

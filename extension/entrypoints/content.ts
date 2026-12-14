@@ -5,7 +5,7 @@ import { consumePending, getSession, installFlowTracker, peekPending, setLastCap
 import { getSettings } from '@/src/recon/settings';
 import type { CaptureMeta, Message } from '@/src/recon/types';
 import { ensureGlobalStyles } from '@/src/ui/global-theme';
-import { LS_THEME, LS_UI_ENABLED, mountModernExperience } from '@/src/ui/orchestrator';
+import { ensureViewportMeta, LS_THEME, LS_UI_ENABLED, mountModernExperience } from '@/src/ui/orchestrator';
 
 /** Janela após um clique em que mutações no DOM são tratadas como resposta A4J. */
 const AJAX_WINDOW_MS = 10_000;
@@ -35,6 +35,7 @@ export default defineContentScript({
       document.documentElement.setAttribute('data-sigaa-theme', fast.theme);
       document.documentElement.classList.add('sigaa-preload');
       ensureGlobalStyles(document);
+      ensureViewportMeta(document);
 
       // Em páginas streaming como progresso.jsf, monta a tela de loading assim que <body> existir
       if (location.pathname.endsWith('/progresso.jsf')) {

@@ -25,6 +25,15 @@ const PILL_ID = 'sigaa-control-pill';
 export const LS_UI_ENABLED = 'sigaaModern.uiEnabled';
 export const LS_THEME = 'sigaaModern.theme';
 
+export function ensureViewportMeta(doc: Document = document) {
+  if (!doc.head) return;
+  if (doc.querySelector('meta[name="viewport"]')) return;
+  const meta = doc.createElement('meta');
+  meta.name = 'viewport';
+  meta.content = 'width=device-width, initial-scale=1';
+  doc.head.appendChild(meta);
+}
+
 export function syncLocalCache(uiEnabled: boolean, theme: 'dark' | 'light') {
   try {
     localStorage.setItem(LS_UI_ENABLED, String(uiEnabled));
@@ -70,6 +79,8 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
       renderPill();
       return;
     }
+
+    ensureViewportMeta(doc);
 
     if (screen.level === 3) {
       doc.documentElement.classList.add('sigaa-level3-active');
@@ -143,9 +154,9 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
           gap: 6px;
           padding: 4px 6px 4px 10px;
           border-radius: var(--radius-md);
-          background: var(--bg-elevated);
+          background: var(--bg-surface);
           color: var(--text-primary);
-          border: 1px solid var(--border-subtle);
+          border: 1px solid var(--border);
           box-shadow: var(--shadow-sm);
           font-family: var(--font-sans);
           font-size: 12px;
@@ -155,7 +166,7 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
           width: 6px;
           height: 6px;
           border-radius: var(--radius-full);
-          background: ${busyLabel ? 'var(--warning)' : uiEnabled ? 'var(--secondary)' : 'var(--text-muted)'};
+          background: ${busyLabel ? 'var(--warning)' : uiEnabled ? 'var(--text-subtle)' : 'var(--border-strong)'};
           flex-shrink: 0;
         }
         .pill-label {
@@ -170,7 +181,7 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
         .pill-sep {
           width: 1px;
           height: 14px;
-          background: var(--border-subtle);
+          background: var(--border);
           flex-shrink: 0;
         }
         .pill-icon-btn {
@@ -197,7 +208,7 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
           display: block;
         }
         .pill-btn {
-          border: 1px solid var(--border-subtle);
+          border: 1px solid var(--border);
           border-radius: var(--radius-sm);
           padding: 4px 9px;
           min-height: 26px;
@@ -211,7 +222,7 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
         }
         .pill-btn:hover {
           background: var(--bg-hover);
-          border-color: var(--border-field);
+          border-color: var(--border-strong);
         }
         button:focus-visible {
           outline: 2px solid var(--focus-ring);
