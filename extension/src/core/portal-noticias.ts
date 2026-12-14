@@ -3,11 +3,15 @@ import { escHtml } from '@/src/ui/design-tokens';
 
 export const DEFAULT_NOTICIAS_PORTAL = 'ea5d1f112744a7983f19e75390eb3b46';
 export const NOTICIAS_TTL_MS = 45 * 60 * 1000;
+export const NOTICIAS_AUTO_REFRESH_COOLDOWN_MS = 15 * 60 * 1000;
+export const NOTICIAS_MIN_SESSION_GAP_MS = 2 * 60 * 1000;
 const NOTICIAS_BASE_URL = 'https://si3.ufc.br/admin/public/noticia_portal/index.jsf';
 const NOTICIAS_MAX_BYTES = 65536;
 const NOTICIAS_TIMEOUT_MS = 12000;
 const CACHE_STORAGE_KEY = 'sigaa_portal_noticias_cache_v1';
 const SEEN_STORAGE_KEY = 'sigaa_portal_noticias_seen_v1';
+const FAVORITES_STORAGE_KEY = 'sigaa_portal_noticias_favs_v1';
+const SESSION_SYNC_KEY = 'sigaa_portal_noticias_session_sync_v1';
 
 export interface PortalNoticiaItem {
   id: string;
@@ -30,6 +34,11 @@ export interface PortalNoticiasFeed {
 export interface PortalNoticiasSeen {
   lastSeenId: string;
   lastSeenAt: number;
+  seenIds?: string[];
+}
+
+export interface FavoriteNoticiaItem extends PortalNoticiaItem {
+  favoritedAt: number;
 }
 
 interface StoredFeedMap {
@@ -316,9 +325,8 @@ async function storageSet(key: string, value: unknown): Promise<void> {
   }
 }
 
-export function loadCachedNoticiasSync(
+export function loadStaleNoticiasSync(
   portal = DEFAULT_NOTICIAS_PORTAL,
-  now = Date.now(),
 ): PortalNoticiasFeed | null {
   const safePortal = sanitizeNoticiasPortal(portal);
   try {
@@ -326,11 +334,69 @@ export function loadCachedNoticiasSync(
     if (!raw) return null;
     const store = JSON.parse(raw) as StoredFeedMap;
     const entry = store?.[safePortal];
-    if (!entry || !Array.isArray(entry.items)) return null;
-    if (now - entry.fetchedAt > NOTICIAS_TTL_MS) return null;
-    return entry;
+    return entry && Array.isArray(entry.items) ? entry : null;
   } catch {
     return null;
+  }
+}
+
+export function loadCachedNoticiasSync(
+  portal = DEFAULT_NOTICIAS_PORTAL,
+  now = Date.now(),
+): PortalNoticiasFeed | null {
+  const entry = loadStaleNoticiasSync(portal);
+  if (!entry) return null;
+  if (now - entry.fetchedAt > NOTICIAS_TTL_MS) return null;
+  return entry;
+}
+
+function readSessionSyncMap(): Record<string, number> {
+  try {
+    const raw = sessionStorage.getItem(SESSION_SYNC_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Decide se a página deve atualizar avisos em background:
+ * - Sempre quando não há cache ou o TTL (45 min) expirou;
+ * - Ao abrir uma nova sessão SIGAA (sessionStorage vazio), respeitando intervalo mínimo de 2 min;
+ * - Ou quando o cooldown da sessão (15 min) já expirou.
+ * Nunca dispara em toda navegação POST do JSF dentro da mesma sessão recente.
+ */
+export function shouldAutoRefreshNoticias(
+  portal = DEFAULT_NOTICIAS_PORTAL,
+  cachedFeed: PortalNoticiasFeed | null,
+  now = Date.now(),
+): boolean {
+  if (!cachedFeed) return true;
+  if (now - cachedFeed.fetchedAt >= NOTICIAS_TTL_MS) return true;
+
+  const safePortal = sanitizeNoticiasPortal(portal);
+  const syncMap = readSessionSyncMap();
+  const lastSync = syncMap[safePortal];
+
+  if (typeof lastSync !== 'number') {
+    return now - cachedFeed.fetchedAt >= NOTICIAS_MIN_SESSION_GAP_MS;
+  }
+  return now - lastSync >= NOTICIAS_AUTO_REFRESH_COOLDOWN_MS;
+}
+
+export function recordNoticiasSessionSync(
+  portal = DEFAULT_NOTICIAS_PORTAL,
+  now = Date.now(),
+): void {
+  const safePortal = sanitizeNoticiasPortal(portal);
+  try {
+    const map = readSessionSyncMap();
+    map[safePortal] = now;
+    sessionStorage.setItem(SESSION_SYNC_KEY, safeJsonStringify(map));
+  } catch {
+    /* ignore */
   }
 }
 
@@ -364,20 +430,133 @@ export async function loadNoticiasSeen(): Promise<PortalNoticiasSeen | null> {
   return seen && typeof seen.lastSeenId === 'string' ? seen : null;
 }
 
-export async function markNoticiasSeen(latestId: string): Promise<PortalNoticiasSeen> {
-  const entry: PortalNoticiasSeen = { lastSeenId: latestId, lastSeenAt: Date.now() };
+export async function markNoticiasSeen(
+  feedOrLatestId: PortalNoticiasFeed | string,
+): Promise<PortalNoticiasSeen> {
+  const entry: PortalNoticiasSeen =
+    typeof feedOrLatestId === 'string'
+      ? {
+          lastSeenId: feedOrLatestId,
+          lastSeenAt: Date.now(),
+          seenIds: [feedOrLatestId],
+        }
+      : {
+          lastSeenId: feedOrLatestId.items[0]?.id ?? '',
+          lastSeenAt: Date.now(),
+          seenIds: feedOrLatestId.items.slice(0, 40).map((it) => it.id),
+        };
   await storageSet(SEEN_STORAGE_KEY, entry);
   return entry;
+}
+
+/**
+ * Retorna os IDs dos avisos recém-chegados em relação ao histórico visto.
+ * Na primeira execução sem histórico (`seen === null`), retorna vazio para evitar
+ * um contador ruidoso de notícias antigas.
+ */
+export function getUnreadNoticiasIds(
+  feed: PortalNoticiasFeed | null,
+  seen: PortalNoticiasSeen | null,
+): string[] {
+  if (!feed || feed.items.length === 0 || !seen || !seen.lastSeenId) {
+    return [];
+  }
+  const seenSet = new Set<string>(Array.isArray(seen.seenIds) ? seen.seenIds : []);
+  seenSet.add(seen.lastSeenId);
+
+  const unread: string[] = [];
+  for (const item of feed.items) {
+    if (item.id === seen.lastSeenId) break;
+    if (!seenSet.has(item.id)) {
+      unread.push(item.id);
+    }
+  }
+  return unread;
+}
+
+export function formatUnreadBadge(count: number): string {
+  if (count <= 0) return '';
+  return count > 9 ? '9+' : String(count);
 }
 
 export function hasUnreadNoticias(
   feed: PortalNoticiasFeed | null,
   seen: PortalNoticiasSeen | null,
 ): boolean {
-  const latest = feed?.items[0];
-  if (!latest) return false;
-  if (!seen) return true;
-  return seen.lastSeenId !== latest.id;
+  return getUnreadNoticiasIds(feed, seen).length > 0;
+}
+
+function normalizeFavoriteList(raw: unknown): FavoriteNoticiaItem[] {
+  if (!Array.isArray(raw)) return [];
+  const out: FavoriteNoticiaItem[] = [];
+  const seenIds = new Set<string>();
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Partial<FavoriteNoticiaItem>;
+    if (typeof item.id !== 'string' || !item.id || typeof item.titulo !== 'string') continue;
+    if (seenIds.has(item.id)) continue;
+    seenIds.add(item.id);
+    out.push({
+      id: item.id,
+      titulo: item.titulo,
+      dataRaw: typeof item.dataRaw === 'string' ? item.dataRaw : '',
+      dataLabel: typeof item.dataLabel === 'string' ? item.dataLabel : '',
+      dateIso: typeof item.dateIso === 'string' ? item.dateIso : null,
+      anexoUrl: typeof item.anexoUrl === 'string' ? item.anexoUrl : null,
+      corpoParagrafos: Array.isArray(item.corpoParagrafos)
+        ? item.corpoParagrafos.filter((p): p is string => typeof p === 'string')
+        : [],
+      resumo: typeof item.resumo === 'string' ? item.resumo : '',
+      favoritedAt: typeof item.favoritedAt === 'number' ? item.favoritedAt : Date.now(),
+    });
+  }
+  return out.sort((a, b) => b.favoritedAt - a.favoritedAt);
+}
+
+export function loadFavoriteNoticiasSync(): FavoriteNoticiaItem[] {
+  try {
+    const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (!raw) return [];
+    return normalizeFavoriteList(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+export async function loadFavoriteNoticias(): Promise<FavoriteNoticiaItem[]> {
+  const raw = await storageGet<unknown>(FAVORITES_STORAGE_KEY);
+  return normalizeFavoriteList(raw);
+}
+
+export async function saveFavoriteNoticias(items: FavoriteNoticiaItem[]): Promise<void> {
+  const clean = normalizeFavoriteList(items);
+  await storageSet(FAVORITES_STORAGE_KEY, clean);
+}
+
+export async function toggleFavoriteNoticia(
+  item: PortalNoticiaItem,
+): Promise<{ favorites: FavoriteNoticiaItem[]; isFavorite: boolean }> {
+  const current = await loadFavoriteNoticias();
+  const exists = current.some((fav) => fav.id === item.id);
+  let next: FavoriteNoticiaItem[];
+  if (exists) {
+    next = current.filter((fav) => fav.id !== item.id);
+  } else {
+    const saved: FavoriteNoticiaItem = {
+      id: item.id,
+      titulo: item.titulo,
+      dataRaw: item.dataRaw,
+      dataLabel: item.dataLabel,
+      dateIso: item.dateIso,
+      anexoUrl: item.anexoUrl,
+      corpoParagrafos: [...item.corpoParagrafos],
+      resumo: item.resumo,
+      favoritedAt: Date.now(),
+    };
+    next = [saved, ...current];
+  }
+  await saveFavoriteNoticias(next);
+  return { favorites: next, isFavorite: !exists };
 }
 
 async function fetchStreamFallback(

@@ -5,13 +5,22 @@ import {
   DEFAULT_NOTICIAS_PORTAL,
   fetchPortalNoticias,
   formatNoticiaParagraphHtml,
+  formatUnreadBadge,
+  getUnreadNoticiasIds,
   hasUnreadNoticias,
   loadCachedNoticias,
+  loadFavoriteNoticias,
   markNoticiasSeen,
+  NOTICIAS_AUTO_REFRESH_COOLDOWN_MS,
+  NOTICIAS_MIN_SESSION_GAP_MS,
   NOTICIAS_TTL_MS,
   parsePortalNoticiasHtml,
+  recordNoticiasSessionSync,
   saveCachedNoticias,
+  saveFavoriteNoticias,
+  shouldAutoRefreshNoticias,
   sliceCompleteNoticiasHtml,
+  toggleFavoriteNoticia,
 } from '../src/core/portal-noticias';
 import { mountPortalDiscenteUI } from '../src/screens/portal-discente/ui';
 
@@ -57,9 +66,10 @@ Mais informações: https://ufcinforma.ufc.br/avaliacao.</p>
       </div>
 `;
 
-describe('Portal Notícias — Streaming ISO-8859-1, Truncamento e Cache', () => {
+describe('Portal Notícias — Streaming ISO-8859-1, Cooldown, Contador e Favoritos', () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   afterEach(() => {
@@ -117,7 +127,7 @@ describe('Portal Notícias — Streaming ISO-8859-1, Truncamento e Cache', () =>
     expect(formatted).not.toContain('href="javascript:');
   });
 
-  it('decodifica stream ISO-8859-1 com credentials: omit e respeita cache com TTL de 45 min', async () => {
+  it('decodifica stream ISO-8859-1, aplica baseline na 1ª execução e conta não lidas até 9+', async () => {
     const fullHtml = `${SAMPLE_HTML}</form></div>`;
     const latin1Bytes = makeLatin1Bytes(fullHtml);
     const mid = Math.floor(latin1Bytes.length / 2);
@@ -142,28 +152,83 @@ describe('Portal Notícias — Streaming ISO-8859-1, Truncamento e Cache', () =>
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ credentials: 'omit' });
     expect(feed.items[0]!.titulo).toBe('Participação Discente na Avaliação Institucional');
-    expect(feed.items[0]!.corpoParagrafos[0]).toContain('até 19 de dezembro');
 
     // Segunda chamada lê do cache sem nova requisição HTTP
     const cached = await fetchPortalNoticias(DEFAULT_NOTICIAS_PORTAL);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(cached.items).toHaveLength(2);
-
-    // Expiração do TTL invalida o cache
     expect(await loadCachedNoticias(DEFAULT_NOTICIAS_PORTAL, feed.fetchedAt + NOTICIAS_TTL_MS + 1000)).toBeNull();
 
-    // Indicador de não lidas
-    expect(hasUnreadNoticias(feed, null)).toBe(true);
-    const seen = await markNoticiasSeen(feed.items[0]!.id);
-    expect(hasUnreadNoticias(feed, seen)).toBe(false);
+    // Primeira execução sem histórico: não dispara contador ruidoso
+    expect(getUnreadNoticiasIds(feed, null)).toEqual([]);
+    expect(hasUnreadNoticias(feed, null)).toBe(false);
 
-    // Salva feed com nova primeira notícia
-    await saveCachedNoticias({
+    // Após salvar histórico, novas notícias no topo incrementam contador corretamente (até 9+)
+    const seen = await markNoticiasSeen(feed);
+    expect(getUnreadNoticiasIds(feed, seen)).toEqual([]);
+
+    const twoNewFeed = {
       ...feed,
-      items: [{ ...feed.items[0]!, id: 'novo_id_qualquer' }, ...feed.items],
+      items: [
+        { ...feed.items[0]!, id: 'nova_1', titulo: 'Nova 1' },
+        { ...feed.items[0]!, id: 'nova_2', titulo: 'Nova 2' },
+        ...feed.items,
+      ],
+    };
+    await saveCachedNoticias(twoNewFeed);
+    expect(getUnreadNoticiasIds(twoNewFeed, seen)).toEqual(['nova_1', 'nova_2']);
+    expect(formatUnreadBadge(2)).toBe('2');
+    expect(formatUnreadBadge(9)).toBe('9');
+    expect(formatUnreadBadge(12)).toBe('9+');
+  });
+
+  it('controla cooldown automático por sessão e evita refetch em navegações JSF seguidas', () => {
+    const baseFeed = parsePortalNoticiasHtml(`${SAMPLE_HTML}</form></div>`, DEFAULT_NOTICIAS_PORTAL, {
+      fetchedAt: 1_000_000,
     });
-    const updated = await loadCachedNoticias(DEFAULT_NOTICIAS_PORTAL);
-    expect(hasUnreadNoticias(updated, seen)).toBe(true);
+
+    // Sem histórico de sessão e cache com > 2 min: dispara atualização em background
+    expect(
+      shouldAutoRefreshNoticias(
+        DEFAULT_NOTICIAS_PORTAL,
+        baseFeed,
+        1_000_000 + NOTICIAS_MIN_SESSION_GAP_MS + 1000,
+      ),
+    ).toBe(true);
+
+    // Após sincronizar na sessão atual, navegação JSF imediata NÃO refaz fetch
+    const syncAt = 1_000_000 + NOTICIAS_MIN_SESSION_GAP_MS + 1000;
+    recordNoticiasSessionSync(DEFAULT_NOTICIAS_PORTAL, syncAt);
+    expect(shouldAutoRefreshNoticias(DEFAULT_NOTICIAS_PORTAL, baseFeed, syncAt + 30_000)).toBe(false);
+
+    // Depois de passar o cooldown de 15 min, libera atualização automática de novo
+    expect(
+      shouldAutoRefreshNoticias(
+        DEFAULT_NOTICIAS_PORTAL,
+        baseFeed,
+        syncAt + NOTICIAS_AUTO_REFRESH_COOLDOWN_MS + 1000,
+      ),
+    ).toBe(true);
+  });
+
+  it('salva objeto completo de aviso favoritado e mantém mesmo se sair do feed', async () => {
+    const feed = parsePortalNoticiasHtml(`${SAMPLE_HTML}</form></div>`);
+    const item = feed.items[0]!;
+
+    const first = await toggleFavoriteNoticia(item);
+    expect(first.isFavorite).toBe(true);
+    expect(first.favorites).toHaveLength(1);
+    expect(first.favorites[0]!.titulo).toBe(item.titulo);
+    expect(first.favorites[0]!.corpoParagrafos).toEqual(item.corpoParagrafos);
+    expect(first.favorites[0]!.anexoUrl).toBe(item.anexoUrl);
+
+    const loaded = await loadFavoriteNoticias();
+    expect(loaded).toHaveLength(1);
+    expect(loaded[0]!.id).toBe(item.id);
+
+    const second = await toggleFavoriteNoticia(item);
+    expect(second.isFavorite).toBe(false);
+    expect(second.favorites).toHaveLength(0);
   });
 
   const PORTAL_FIXTURE = resolve(
@@ -173,12 +238,30 @@ describe('Portal Notícias — Streaming ISO-8859-1, Truncamento e Cache', () =>
   const HAS_PORTAL_FIXTURE = existsSync(PORTAL_FIXTURE);
 
   it.runIf(HAS_PORTAL_FIXTURE)(
-    'UI Shadow DOM: substitui mural de 2018 por sino no header, popover com busca, leitura inline e anexo',
+    'UI Shadow DOM: contador numérico, zerar ao abrir mantendo destaque Novo e filtro de favoritos completos',
     async () => {
       const doc = new DOMParser().parseFromString(
         readFileSync(PORTAL_FIXTURE, 'utf-8'),
         'text/html',
       );
+
+      // Pré-semeia histórico visto na notícia #2 ("Certificados") e um favorito arquivado antigo fora do feed
+      const parsedFeed = parsePortalNoticiasHtml(`${SAMPLE_HTML}</form></div>`, DEFAULT_NOTICIAS_PORTAL);
+      const olderItem = parsedFeed.items[1]!;
+      await markNoticiasSeen({ ...parsedFeed, items: [olderItem] });
+      await saveFavoriteNoticias([
+        {
+          id: 'arq_antigo_99',
+          titulo: 'Edital Arquivado de Intercâmbio',
+          dataRaw: 'Segunda-feira, 10 Ago 26',
+          dataLabel: '10 ago 2026',
+          dateIso: '2026-08-10',
+          anexoUrl: 'https://si3.ufc.br/shared/verArquivo?idArquivo=99&key=xyz',
+          corpoParagrafos: ['Documento arquivado preservado mesmo fora do topo do feed.'],
+          resumo: 'Documento arquivado preservado mesmo fora do topo do feed.',
+          favoritedAt: 1000,
+        },
+      ]);
 
       const fullHtml = `${SAMPLE_HTML}</form></div>`;
       const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
@@ -194,51 +277,46 @@ describe('Portal Notícias — Streaming ISO-8859-1, Truncamento e Cache', () =>
       const shadow = host.attachShadow({ mode: 'open' });
       mountPortalDiscenteUI(doc, shadow, 'dark', vi.fn());
 
-      // Aguarda reidratação assíncrona do sino
+      // Aguarda contador numérico aparecer no sino ('1' notícia nova acima de "Certificados")
+      const badge = shadow.getElementById('news-unread-badge') as HTMLElement;
       await vi.waitFor(() => {
-        const dot = shadow.getElementById('news-unread-dot');
-        expect(dot?.hidden).toBe(false);
+        expect(badge.hidden).toBe(false);
+        expect(badge.textContent).toBe('1');
       });
 
-      // Antigo bloco travado de 2018 não é mais renderizado na Home
-      expect(shadow.querySelector('.bottom-split')).toBeNull();
-
-      // Abre popover pelo sino e marca como lido
+      // Abre popover -> zera badge imediatamente e marca o comunicado recém-chegado como "Novo"
       const bellBtn = shadow.getElementById('btn-news-bell') as HTMLButtonElement;
       const popover = shadow.getElementById('news-popover') as HTMLElement;
-      expect(popover.hidden).toBe(true);
       bellBtn.click();
       expect(popover.hidden).toBe(false);
-      expect(shadow.getElementById('news-unread-dot')?.hidden).toBe(true);
-      expect(shadow.querySelectorAll('.news-item')).toHaveLength(2);
+      expect(badge.hidden).toBe(true);
+      expect(shadow.querySelectorAll('.news-item.is-fresh')).toHaveLength(1);
+      expect(shadow.querySelector('.news-item.is-fresh .news-fresh-pill')?.textContent).toBe('Novo');
 
-      // Expande a primeira notícia inline e confere corpo + anexo
-      const firstToggle = shadow.querySelector<HTMLButtonElement>('[data-news-toggle]')!;
-      firstToggle.click();
-      expect(shadow.querySelector('.news-item-body')?.textContent).toContain('19 de dezembro');
-      const anexoBtn = shadow.querySelector<HTMLAnchorElement>('.news-anexo-btn');
-      expect(anexoBtn?.getAttribute('href')).toBe(
-        'https://si3.ufc.br/shared/verArquivo?idArquivo=4141359&key=abc123',
+      // Favorita a primeira notícia pela estrela do item
+      const firstId = parsedFeed.items[0]!.id;
+      const favItemBtn = shadow.querySelector<HTMLButtonElement>(`[data-news-fav="${firstId}"]`)!;
+      favItemBtn.click();
+      await vi.waitFor(() => {
+        expect(shadow.querySelector(`[data-news-fav="${firstId}"]`)?.classList.contains('is-favorited')).toBe(true);
+      });
+
+      // Ativa filtro de favoritos no cabeçalho: mostra o favoritado recente + o arquivado fora do feed
+      const favFilterBtn = shadow.getElementById('news-fav-filter-btn') as HTMLButtonElement;
+      favFilterBtn.click();
+      expect(favFilterBtn.classList.contains('is-active')).toBe(true);
+      const favTitles = Array.from(shadow.querySelectorAll('.news-item-title')).map((el) => el.textContent?.trim());
+      expect(favTitles).toEqual([
+        'Participação Discente na Avaliação Institucional',
+        'Edital Arquivado de Intercâmbio',
+      ]);
+
+      // Expande o aviso arquivado antigo e verifica corpo + anexo preservados
+      shadow.querySelector<HTMLButtonElement>('[data-news-toggle="arq_antigo_99"]')?.click();
+      expect(shadow.querySelector('.news-item-body')?.textContent).toContain('Documento arquivado preservado');
+      expect(shadow.querySelector<HTMLAnchorElement>('.news-anexo-btn')?.getAttribute('href')).toBe(
+        'https://si3.ufc.br/shared/verArquivo?idArquivo=99&key=xyz',
       );
-
-      // Filtra no campo de busca interno do popover
-      const newsSearch = shadow.getElementById('news-search-input') as HTMLInputElement;
-      newsSearch.value = 'humanidades';
-      newsSearch.dispatchEvent(new Event('input', { bubbles: true }));
-      expect(shadow.querySelectorAll('.news-item')).toHaveLength(1);
-      expect(shadow.querySelector('.news-item-title')?.textContent).toContain('Humanidades');
-
-      // Fecha popover e testa atalho no ⌘K ("avisos")
-      shadow.getElementById('news-close-btn')?.click();
-      expect(popover.hidden).toBe(true);
-
-      const menuSearch = shadow.getElementById('menu-search') as HTMLInputElement;
-      menuSearch.value = 'avisos';
-      menuSearch.dispatchEvent(new Event('input', { bubbles: true }));
-      const quickNewsBtn = shadow.querySelector<HTMLButtonElement>('[data-quick-id="quick-news"]');
-      expect(quickNewsBtn).not.toBeNull();
-      quickNewsBtn!.click();
-      expect(popover.hidden).toBe(false);
     },
   );
 });

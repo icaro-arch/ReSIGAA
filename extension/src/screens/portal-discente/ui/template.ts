@@ -101,7 +101,7 @@ export function renderPortalShell(params: PortalShellParams): string {
                 aria-controls="news-popover"
               >
                 ${ICONS.bell}
-                <span class="news-unread-dot" id="news-unread-dot" hidden aria-hidden="true"></span>
+                <span class="news-unread-badge" id="news-unread-badge" hidden aria-hidden="true"></span>
               </button>
               <button
                 type="button"

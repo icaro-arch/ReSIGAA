@@ -1,16 +1,23 @@
 import { normalizeQueryText } from '@/src/core/freshman-guide';
 import {
   buildPortalNoticiasUrl,
+  type FavoriteNoticiaItem,
   fetchPortalNoticias,
   formatNoticiaParagraphHtml,
-  hasUnreadNoticias,
+  formatUnreadBadge,
+  getUnreadNoticiasIds,
   loadCachedNoticias,
-  loadCachedNoticiasSync,
+  loadFavoriteNoticias,
+  loadFavoriteNoticiasSync,
   loadNoticiasSeen,
   loadStaleNoticias,
+  loadStaleNoticiasSync,
   markNoticiasSeen,
   type PortalNoticiaItem,
   type PortalNoticiasFeed,
+  recordNoticiasSessionSync,
+  saveFavoriteNoticias,
+  shouldAutoRefreshNoticias,
 } from '@/src/core/portal-noticias';
 import { escHtml, ICONS } from '@/src/ui/design-tokens';
 
@@ -39,14 +46,33 @@ export function setupNewsPopover(
   callbacks: NewsPopoverCallbacks = {},
 ): NewsPopoverController {
   const bellBtn = shadow.getElementById('btn-news-bell');
-  const unreadDot = shadow.getElementById('news-unread-dot');
+  const unreadBadge = shadow.getElementById('news-unread-badge');
   const popover = shadow.getElementById('news-popover');
 
-  let currentFeed: PortalNoticiasFeed | null = loadCachedNoticiasSync(portalToken);
+  let currentFeed: PortalNoticiasFeed | null = loadStaleNoticiasSync(portalToken);
+  let favorites: FavoriteNoticiaItem[] = loadFavoriteNoticiasSync();
   let loading = false;
   let errorMsg: string | null = null;
   let searchQuery = '';
   let expandedId: string | null = null;
+  let favoritesOnly = false;
+  let unreadIds: string[] = [];
+  let freshOpenIds = new Set<string>();
+
+  function updateBellBadge(count: number) {
+    if (!unreadBadge) return;
+    const text = formatUnreadBadge(count);
+    if (!text) {
+      unreadBadge.hidden = true;
+      unreadBadge.textContent = '';
+      bellBtn?.setAttribute('aria-label', 'Avisos do Portal Discente');
+      return;
+    }
+    unreadBadge.textContent = text;
+    unreadBadge.hidden = false;
+    const noun = count === 1 ? 'novo aviso' : 'novos avisos';
+    bellBtn?.setAttribute('aria-label', `Avisos do Portal Discente (${count} ${noun})`);
+  }
 
   function renderPopoverShell() {
     if (!popover) return;
@@ -59,6 +85,16 @@ export function setupNewsPopover(
           <span class="news-popover-sub" id="news-popover-sub">Comunicados oficiais UFC</span>
         </div>
         <div class="news-popover-head-actions">
+          <button
+            type="button"
+            class="btn btn-icon btn-sm news-head-btn"
+            id="news-fav-filter-btn"
+            title="Mostrar apenas favoritos"
+            aria-label="Mostrar apenas favoritos"
+            aria-pressed="false"
+          >
+            ${ICONS.star}
+          </button>
           <button
             type="button"
             class="btn btn-icon btn-sm news-head-btn"
@@ -108,6 +144,12 @@ export function setupNewsPopover(
       </div>
     `;
 
+    popover.querySelector('#news-fav-filter-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      favoritesOnly = !favoritesOnly;
+      renderNewsList();
+    });
+
     popover.querySelector('#news-close-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
       close();
@@ -125,6 +167,13 @@ export function setupNewsPopover(
     });
   }
 
+  function findItemById(id: string): PortalNoticiaItem | undefined {
+    return (
+      currentFeed?.items.find((it) => it.id === id) ??
+      favorites.find((fav) => fav.id === id)
+    );
+  }
+
   function renderNewsList() {
     if (!popover) return;
     renderPopoverShell();
@@ -133,6 +182,7 @@ export function setupNewsPopover(
     const updatedEl = popover.querySelector<HTMLElement>('#news-updated-text');
     const subEl = popover.querySelector<HTMLElement>('#news-popover-sub');
     const refreshBtn = popover.querySelector<HTMLButtonElement>('#news-refresh-btn');
+    const favFilterBtn = popover.querySelector<HTMLButtonElement>('#news-fav-filter-btn');
     if (!listEl) return;
 
     if (refreshBtn) {
@@ -140,13 +190,20 @@ export function setupNewsPopover(
       refreshBtn.classList.toggle('is-spinning', loading);
     }
 
-    if (loading && !currentFeed) {
+    if (favFilterBtn) {
+      favFilterBtn.setAttribute('aria-pressed', favoritesOnly ? 'true' : 'false');
+      favFilterBtn.classList.toggle('is-active', favoritesOnly);
+      favFilterBtn.innerHTML = favoritesOnly ? ICONS.starFilled : ICONS.star;
+      favFilterBtn.title = favoritesOnly ? 'Mostrar todos os avisos' : 'Mostrar apenas favoritos';
+    }
+
+    if (!favoritesOnly && loading && !currentFeed) {
       if (updatedEl) updatedEl.textContent = 'Consultando SIGADMIN…';
       listEl.innerHTML = `<div class="news-empty">Carregando avisos recentes do Portal Discente…</div>`;
       return;
     }
 
-    if (errorMsg && !currentFeed) {
+    if (!favoritesOnly && errorMsg && !currentFeed) {
       if (updatedEl) updatedEl.textContent = 'Falha ao atualizar';
       listEl.innerHTML = `
         <div class="news-empty">
@@ -160,42 +217,65 @@ export function setupNewsPopover(
       return;
     }
 
-    const items = currentFeed?.items ?? [];
+    const favIds = new Set(favorites.map((f) => f.id));
+    const sourceItems: PortalNoticiaItem[] = favoritesOnly
+      ? favorites
+      : (currentFeed?.items ?? []);
     const qNorm = normalizeQueryText(searchQuery.trim());
-    const filtered: PortalNoticiaItem[] = qNorm
-      ? items.filter((item) => {
+    const filtered = qNorm
+      ? sourceItems.filter((item) => {
           const haystack = normalizeQueryText(
             `${item.titulo} ${item.dataLabel} ${item.corpoParagrafos.join(' ')}`,
           );
           return haystack.includes(qNorm);
         })
-      : items;
+      : sourceItems;
 
     if (subEl) {
-      subEl.textContent = items.length
-        ? `${items.length} comunicados recentes`
-        : 'Comunicados oficiais UFC';
+      if (favoritesOnly) {
+        subEl.textContent =
+          favorites.length === 1
+            ? '1 aviso favorito salvo'
+            : `${favorites.length} avisos favoritos salvos`;
+      } else {
+        const count = currentFeed?.items.length ?? 0;
+        subEl.textContent = count
+          ? `${count} comunicados recentes`
+          : 'Comunicados oficiais UFC';
+      }
     }
 
-    if (updatedEl && currentFeed) {
-      const hhmm = formatFetchedTime(currentFeed.fetchedAt);
-      updatedEl.textContent = errorMsg
-        ? `Exibindo cache (${hhmm})`
-        : hhmm
-          ? `Atualizado às ${hhmm}`
-          : 'Atualizado';
+    if (updatedEl) {
+      if (currentFeed) {
+        const hhmm = formatFetchedTime(currentFeed.fetchedAt);
+        updatedEl.textContent = errorMsg
+          ? `Exibindo cache (${hhmm})`
+          : loading
+            ? 'Atualizando…'
+            : hhmm
+              ? `Atualizado às ${hhmm}`
+              : 'Atualizado';
+      } else {
+        updatedEl.textContent = favoritesOnly ? 'Salvos localmente' : '';
+      }
     }
 
     if (filtered.length === 0) {
-      listEl.innerHTML = qNorm
-        ? `<div class="news-empty">Nenhum aviso encontrado para "${escHtml(searchQuery.trim())}".</div>`
-        : `<div class="news-empty">Nenhum aviso recente publicado no portal.</div>`;
+      if (qNorm) {
+        listEl.innerHTML = `<div class="news-empty">Nenhum aviso encontrado para "${escHtml(searchQuery.trim())}".</div>`;
+      } else if (favoritesOnly) {
+        listEl.innerHTML = `<div class="news-empty">Nenhum aviso favoritado ainda. Clique na estrela de um comunicado para salvá-lo aqui.</div>`;
+      } else {
+        listEl.innerHTML = `<div class="news-empty">Nenhum aviso recente publicado no portal.</div>`;
+      }
       return;
     }
 
     listEl.innerHTML = filtered
       .map((item) => {
         const isExpanded = expandedId === item.id;
+        const isFav = favIds.has(item.id);
+        const isFresh = freshOpenIds.has(item.id);
         const bodyHtml = isExpanded
           ? `
             <div class="news-item-body">
@@ -222,31 +302,46 @@ export function setupNewsPopover(
           : '';
 
         return `
-          <article class="news-item${isExpanded ? ' is-expanded' : ''}" role="listitem">
-            <button
-              type="button"
-              class="news-item-trigger"
-              data-news-toggle="${escHtml(item.id)}"
-              aria-expanded="${isExpanded ? 'true' : 'false'}"
-            >
-              <span class="news-item-top">
-                <span class="news-item-meta">
-                  <span class="news-item-date">${escHtml(item.dataLabel)}</span>
-                  ${
-                    item.anexoUrl
-                      ? `<span class="news-item-attach">${ICONS.paperclip}<span>Anexo</span></span>`
-                      : ''
-                  }
+          <article class="news-item${isExpanded ? ' is-expanded' : ''}${isFresh ? ' is-fresh' : ''}" role="listitem">
+            <div class="news-item-head">
+              <button
+                type="button"
+                class="news-item-trigger"
+                data-news-toggle="${escHtml(item.id)}"
+                aria-expanded="${isExpanded ? 'true' : 'false'}"
+              >
+                <span class="news-item-top">
+                  <span class="news-item-meta">
+                    <span class="news-item-date">${escHtml(item.dataLabel)}</span>
+                    ${isFresh ? `<span class="news-fresh-pill">Novo</span>` : ''}
+                    ${
+                      item.anexoUrl
+                        ? `<span class="news-item-attach">${ICONS.paperclip}<span>Anexo</span></span>`
+                        : ''
+                    }
+                  </span>
                 </span>
+                <span class="news-item-title">${escHtml(item.titulo)}</span>
+                ${
+                  !isExpanded && item.resumo
+                    ? `<span class="news-item-resumo">${escHtml(item.resumo)}</span>`
+                    : ''
+                }
+              </button>
+              <div class="news-item-controls">
+                <button
+                  type="button"
+                  class="news-fav-btn${isFav ? ' is-favorited' : ''}"
+                  data-news-fav="${escHtml(item.id)}"
+                  aria-pressed="${isFav ? 'true' : 'false'}"
+                  aria-label="${isFav ? 'Remover dos favoritos' : 'Salvar nos favoritos'}"
+                  title="${isFav ? 'Remover dos favoritos' : 'Salvar nos favoritos'}"
+                >
+                  ${isFav ? ICONS.starFilled : ICONS.star}
+                </button>
                 <span class="news-item-chevron" aria-hidden="true">${ICONS.chevronDown}</span>
-              </span>
-              <span class="news-item-title">${escHtml(item.titulo)}</span>
-              ${
-                !isExpanded && item.resumo
-                  ? `<span class="news-item-resumo">${escHtml(item.resumo)}</span>`
-                  : ''
-              }
-            </button>
+              </div>
+            </div>
             ${bodyHtml}
           </article>
         `;
@@ -262,22 +357,65 @@ export function setupNewsPopover(
         renderNewsList();
       });
     });
+
+    listEl.querySelectorAll<HTMLElement>('[data-news-fav]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-news-fav');
+        if (!id) return;
+        const item = findItemById(id);
+        if (!item) return;
+
+        const exists = favorites.some((fav) => fav.id === id);
+        if (exists) {
+          favorites = favorites.filter((fav) => fav.id !== id);
+        } else {
+          const saved: FavoriteNoticiaItem = {
+            id: item.id,
+            titulo: item.titulo,
+            dataRaw: item.dataRaw,
+            dataLabel: item.dataLabel,
+            dateIso: item.dateIso,
+            anexoUrl: item.anexoUrl,
+            corpoParagrafos: [...item.corpoParagrafos],
+            resumo: item.resumo,
+            favoritedAt: Date.now(),
+          };
+          favorites = [saved, ...favorites];
+        }
+        renderNewsList();
+        void saveFavoriteNoticias(favorites);
+      });
+    });
   }
 
-  async function syncUnreadIndicator(feed: PortalNoticiasFeed | null) {
-    if (!unreadDot) return;
-    if (!feed || !feed.items.length) {
-      unreadDot.hidden = true;
+  async function syncUnreadState(feed: PortalNoticiasFeed | null) {
+    if (!feed || feed.items.length === 0) {
+      unreadIds = [];
+      updateBellBadge(0);
       return;
     }
-    if (popover && !popover.hidden) {
-      const latestId = feed.items[0]?.id;
-      if (latestId) await markNoticiasSeen(latestId);
-      unreadDot.hidden = true;
-      return;
-    }
+
     const seen = await loadNoticiasSeen();
-    unreadDot.hidden = !hasUnreadNoticias(feed, seen);
+    if (!seen) {
+      // Primeira execução sem histórico: assume os comunicados atuais como já vistos
+      await markNoticiasSeen(feed);
+      unreadIds = [];
+      updateBellBadge(0);
+      return;
+    }
+
+    const detected = getUnreadNoticiasIds(feed, seen);
+    if (popover && !popover.hidden) {
+      for (const id of detected) freshOpenIds.add(id);
+      unreadIds = [];
+      updateBellBadge(0);
+      await markNoticiasSeen(feed);
+      return;
+    }
+
+    unreadIds = detected;
+    updateBellBadge(unreadIds.length);
   }
 
   async function loadFeed(force = false): Promise<void> {
@@ -289,7 +427,8 @@ export function setupNewsPopover(
     try {
       const feed = await fetchPortalNoticias(portalToken, { force });
       currentFeed = feed;
-      await syncUnreadIndicator(feed);
+      recordNoticiasSessionSync(portalToken, feed.fetchedAt);
+      await syncUnreadState(feed);
     } catch (err) {
       const stale = await loadStaleNoticias(portalToken);
       if (stale) currentFeed = stale;
@@ -306,11 +445,15 @@ export function setupNewsPopover(
     renderPopoverShell();
     popover.hidden = false;
     bellBtn?.setAttribute('aria-expanded', 'true');
-    if (unreadDot) unreadDot.hidden = true;
 
-    const latestId = currentFeed?.items[0]?.id;
-    if (latestId) {
-      void markNoticiasSeen(latestId);
+    if (unreadIds.length > 0) {
+      freshOpenIds = new Set(unreadIds);
+      unreadIds = [];
+    }
+    updateBellBadge(0);
+
+    if (currentFeed && currentFeed.items.length > 0) {
+      void markNoticiasSeen(currentFeed);
     }
 
     renderNewsList();
@@ -328,6 +471,7 @@ export function setupNewsPopover(
     if (!popover || popover.hidden) return;
     popover.hidden = true;
     bellBtn?.setAttribute('aria-expanded', 'false');
+    freshOpenIds.clear();
   }
 
   function isOpen(): boolean {
@@ -343,16 +487,28 @@ export function setupNewsPopover(
     }
   });
 
-  // Reidratação não bloqueante do indicador de novidades (cache primeiro; busca apenas se expirado)
+  // 1) Reidrata favoritos/histórico/cache imediatamente sem bloquear a renderização
+  // 2) Atualiza em background ao iniciar sessão ou após cooldown seguro (15 min)
   void (async () => {
     try {
-      const cached = await loadCachedNoticias(portalToken);
+      const [storedFavs, cached] = await Promise.all([
+        loadFavoriteNoticias(),
+        loadCachedNoticias(portalToken),
+      ]);
+      if (storedFavs.length > 0 || favorites.length === 0) {
+        favorites = storedFavs;
+      }
       if (cached) {
         currentFeed = cached;
-        await syncUnreadIndicator(cached);
-        return;
       }
-      await loadFeed(false);
+      if (currentFeed) {
+        await syncUnreadState(currentFeed);
+        if (popover && !popover.hidden) renderNewsList();
+      }
+      if (shouldAutoRefreshNoticias(portalToken, currentFeed)) {
+        recordNoticiasSessionSync(portalToken);
+        await loadFeed(true);
+      }
     } catch {
       /* silencioso: rede indisponível em ambiente offline ou testes */
     }
