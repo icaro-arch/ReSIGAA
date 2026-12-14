@@ -17,10 +17,12 @@ import { mountProgressoUI } from '@/src/screens/progresso/ui';
 import { mountProgressoCursoUI } from '@/src/screens/progresso-curso/ui';
 import { tryPassiveCaptureEstruturaCurricular } from '@/src/screens/progresso-curso/curriculum-cache';
 import { cssVars, escHtml, ICONS, SCALE_TOKENS, THEME_TOKENS } from './design-tokens';
+import { mountLevel3FeedbackBanner } from './feedback-banner';
 import { ensureGlobalStyles } from './global-theme';
 
 const ROOT_ID = 'sigaa-modern-root';
 const PILL_ID = 'sigaa-control-pill';
+const feedbackCleanupByDoc = new WeakMap<Document, () => void>();
 
 export const LS_UI_ENABLED = 'sigaaModern.uiEnabled';
 export const LS_THEME = 'sigaaModern.theme';
@@ -69,11 +71,18 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
     doc.body.appendChild(pillHost);
   }
   const pillShadow = pillHost.shadowRoot ?? pillHost.attachShadow({ mode: 'open' });
+  const dismissedFeedbackIds = new Set<string>();
+
+  function clearFeedbackBanner() {
+    feedbackCleanupByDoc.get(doc)?.();
+    feedbackCleanupByDoc.delete(doc);
+  }
 
   function applyMode() {
     doc.documentElement.classList.remove('sigaa-preload');
     doc.documentElement.setAttribute('data-sigaa-theme', theme);
     if (!uiEnabled) {
+      clearFeedbackBanner();
       doc.documentElement.classList.remove('sigaa-level3-active', 'sigaa-level1-active', 'sigaa-l1-report');
       rootHost!.hidden = true;
       renderPill();
@@ -88,6 +97,7 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
       rootHost!.hidden = false;
       renderLevel3();
     } else {
+      clearFeedbackBanner();
       doc.documentElement.classList.add('sigaa-level1-active');
       doc.documentElement.classList.remove('sigaa-level3-active');
       doc.documentElement.classList.toggle('sigaa-l1-report', screen.id === 'relatorio');
@@ -115,6 +125,7 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
   }
 
   function renderLevel3() {
+    clearFeedbackBanner();
     if (screen.id === 'portal-discente') {
       mountPortalDiscenteUI(doc, shadow, theme, toggleTheme);
     } else if (screen.id === 'ava-home' || screen.id === 'ava-subpage' || screen.id === 'ava-notas') {
@@ -129,6 +140,13 @@ export function mountModernExperience(doc: Document, initialSettings: Pick<Recon
       mountProgressoUI(doc, shadow, theme);
     } else if (screen.id === 'progresso-curso') {
       mountProgressoCursoUI(doc, shadow, theme, toggleTheme);
+    }
+
+    if (screen.id !== 'login' && screen.id !== 'progresso') {
+      feedbackCleanupByDoc.set(
+        doc,
+        mountLevel3FeedbackBanner(doc, shadow, dismissedFeedbackIds),
+      );
     }
   }
 
