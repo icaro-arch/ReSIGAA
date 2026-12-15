@@ -7,16 +7,21 @@ export const AVA_CSS = /* css */ `
     padding-bottom: max(64px, 4.5rem);
   }
 
-  /* Topbar AVA */
+  /* Topbar AVA (alinhada à sobriedade monocromática do Portal) */
   .ava-topbar {
     position: sticky;
     top: 0;
     z-index: 50;
-    min-height: 56px;
-    padding: 0.5rem 1.25rem;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
     box-shadow: none;
+  }
+
+  .ava-topbar-inner {
+    max-width: 1420px;
+    margin: 0 auto;
+    min-height: 58px;
+    padding: 0.45rem 1.35rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -32,22 +37,40 @@ export const AVA_CSS = /* css */ `
     min-width: 0;
   }
 
+  .ava-topics-shortcut {
+    color: var(--text-secondary);
+    border-color: var(--border);
+  }
+
+  .ava-topics-shortcut:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+  }
+
   .v-sep {
     width: 1px;
     height: 18px;
     background: var(--border-subtle);
   }
 
-  .course-pill {
+  .ava-code-tag {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.22rem 0.6rem;
-    border-radius: 5px;
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
+    padding: var(--s-1) var(--s-2);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-low);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .ava-course-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.08rem;
+    min-width: 0;
   }
 
   .ava-course-title {
@@ -63,7 +86,7 @@ export const AVA_CSS = /* css */ `
   .ava-course-sub {
     margin: 0;
     font-family: var(--font-sans);
-    font-size: 0.72rem;
+    font-size: var(--fs-xs);
     color: var(--text-muted);
   }
 
@@ -74,14 +97,30 @@ export const AVA_CSS = /* css */ `
     flex-wrap: wrap;
   }
 
+  .ava-session-warning {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.58rem;
+    border-radius: var(--radius-sm);
+    background: var(--warning-soft);
+    border: 1px solid var(--border-strong);
+    color: var(--warning);
+    font-family: var(--font-sans);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
   .turma-switcher {
-    padding: 0.38rem 0.7rem;
+    height: 32px;
+    padding: 0 0.7rem;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--bg-surface-low);
     color: var(--text-primary);
     font-family: var(--font-sans);
-    font-size: 0.76rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     max-width: 280px;
     cursor: pointer;
@@ -90,33 +129,7 @@ export const AVA_CSS = /* css */ `
   .ava-wrap {
     max-width: 1420px;
     margin: 0 auto;
-    padding: 1rem 1.35rem 64px;
-  }
-
-  /* Sub-header Banner */
-  .archival-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    padding-bottom: 0.85rem;
-    margin-bottom: 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .banner-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s-2);
-    padding: var(--s-1) var(--s-2);
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    color: var(--text-secondary);
+    padding: 1.15rem 1.35rem 64px;
   }
 
   /* Tri-Column Workspace */
@@ -220,6 +233,7 @@ export const AVA_CSS = /* css */ `
     background: var(--bg-surface);
     color: var(--accent);
     font-weight: 600;
+    padding-left: 0.72rem;
   }
 
   .nav-item.is-active::before {
@@ -289,7 +303,7 @@ export const AVA_CSS = /* css */ `
     color: var(--accent);
   }
 
-  /* Center Lesson Dossiers */
+  /* Lista de tópicos de aula */
   .topico-list {
     display: flex;
     flex-direction: column;
@@ -1025,6 +1039,255 @@ export const AVA_CSS = /* css */ `
     font-size: var(--fs-sm);
     line-height: 1.5;
     white-space: pre-line;
+  }
+
+  .subpage-cell-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    align-items: flex-start;
+  }
+
+  .subpage-cell-text {
+    color: var(--text-primary);
+    line-height: 1.45;
+  }
+
+  .subpage-cell-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    align-items: center;
+  }
+
+  /* Visões dedicadas de subpáginas do AVA */
+  .ava-sub-subtitle {
+    margin: 0.2rem 0 0;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+
+  .ava-sub-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ava-sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding: var(--s-3) 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .ava-sub-row:first-child {
+    border-top: 0;
+    padding-top: 0.15rem;
+  }
+
+  .ava-sub-row:last-child {
+    padding-bottom: 0.15rem;
+  }
+
+  .ava-sub-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .ava-sub-row-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+
+  .ava-sub-row-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--fs-base);
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .ava-status-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .ava-status-tag.is-pending {
+    background: var(--warning-soft);
+    color: var(--warning);
+    border: 1px solid var(--border-strong);
+  }
+
+  .ava-status-tag.is-done {
+    background: var(--secondary-soft);
+    color: var(--secondary);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .ava-status-tag.is-closed,
+  .ava-status-tag.is-neutral {
+    background: var(--bg-surface-low);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .ava-sub-deadline {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    font-size: var(--fs-xs);
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .ava-sub-deadline .svg-ico,
+  .ava-sub-inline-ico .svg-ico {
+    width: 13px;
+    height: 13px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .ava-sub-period-full {
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .ava-sub-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+  }
+
+  .ava-sub-inline-ico {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .ava-sub-desc {
+    margin: 0.1rem 0 0;
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+    line-height: 1.45;
+    max-width: 68ch;
+  }
+
+  .ava-sub-url {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  .ava-sub-attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin-top: 0.2rem;
+  }
+
+  .ava-attach-btn {
+    min-height: 32px;
+  }
+
+  .ava-sub-row-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    flex-shrink: 0;
+  }
+
+  .ava-sub-row-actions .btn {
+    min-height: 32px;
+  }
+
+  .ava-plan-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-5);
+  }
+
+  .ava-plan-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .ava-plan-heading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .ava-plan-kv {
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .ava-plan-kv-row {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: var(--s-3);
+    padding: 0.65rem 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .ava-plan-kv-row:first-child {
+    border-top: 0;
+  }
+
+  .ava-plan-kv-row dt {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .ava-plan-kv-row dd {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--text-primary);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 640px) {
+    .ava-sub-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .ava-sub-row-actions {
+      justify-content: flex-start;
+    }
+
+    .ava-plan-kv-row {
+      grid-template-columns: 1fr;
+      gap: var(--s-1);
+    }
   }
 
   /* Mapa de Frequências */

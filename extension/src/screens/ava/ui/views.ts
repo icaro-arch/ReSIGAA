@@ -7,6 +7,7 @@ import { escHtml, ICONS, toTitleCase } from '@/src/ui/design-tokens';
 import type { AvaMaterialItem, AvaModel } from '../parser';
 import { renderBoletimAnalyticsHtml } from './boletim-analytics';
 import { buildParticipantesView, isParticipantesPage, type ParsedParticipantes } from './participantes';
+import { buildDedicatedSubpageView } from './subpages';
 
 function materialBadge(kind: AvaMaterialItem['kind']): { label: string; cls: string; cta: string } {
   switch (kind) {
@@ -233,7 +234,10 @@ function buildFrequenciaView(conteudo: Element, model?: AvaModel): { html: strin
   const fullText = normalizeSpace(conteudo.textContent);
   const totalMatch = /Total de Faltas:\s*(\d+)/i.exec(fullText);
   const maxMatch = /M[aá]ximo de Faltas Permitido:\s*(\d+)/i.exec(fullText);
-  const summedRowFaltas = rows.reduce((acc, r) => acc + r.faltasCount, 0);
+  let summedRowFaltas = 0;
+  for (const r of rows) {
+    summedRowFaltas += r.faltasCount;
+  }
 
   const totalFaltas =
     model?.frequencia?.totalFaltas ??
@@ -400,6 +404,31 @@ function buildFrequenciaView(conteudo: Element, model?: AvaModel): { html: strin
   };
 }
 
+const ACTION_LINK_SELECTOR =
+  'a[onclick], a[href]:not([href="#"]), input[type="submit"], input[type="button"]';
+
+function extractNonActionText(td: Element): string {
+  const clone = td.cloneNode(true) as Element;
+  clone
+    .querySelectorAll(
+      `script, style, noscript, template, .sr-only, input, select, textarea, ${ACTION_LINK_SELECTOR}`,
+    )
+    .forEach((n) => n.remove());
+  return normalizeSpace(clone.textContent);
+}
+
+function resolveActionLabel(link: HTMLElement, fallbackText: string): string {
+  return (
+    normalizeSpace(link.textContent) ||
+    normalizeSpace(link.getAttribute('value')) ||
+    normalizeSpace(link.getAttribute('title')) ||
+    normalizeSpace(link.querySelector('img')?.getAttribute('title')) ||
+    normalizeSpace(link.querySelector('img')?.getAttribute('alt')) ||
+    fallbackText ||
+    'Abrir'
+  );
+}
+
 /**
  * Para subpáginas do AVA (Participantes, Conteúdo, Tarefas, Avaliações, Notícias, Frequência),
  * extrai tabelas e blocos de conteúdo mantendo referência aos links JSF originais.
@@ -475,6 +504,14 @@ export function buildSubpageView(
     };
   }
 
+  const dedicated = buildDedicatedSubpageView(doc);
+  if (dedicated) {
+    return {
+      html: dedicated.html,
+      boundLinks: dedicated.boundLinks,
+    };
+  }
+
   const hasEditableInputs = Boolean(
     conteudo.querySelector(
       'textarea, input[type="text"], input[type="file"], select, input[type="radio"], input[type="checkbox"], input:not([type])',
@@ -495,14 +532,24 @@ export function buildSubpageView(
         .filter((tr) => tr.querySelectorAll('td').length > 0)
         .map((tr) => {
           const cells = Array.from(tr.querySelectorAll(':scope > td')).map((td) => {
-            const link = td.querySelector<HTMLElement>(
-              'a[onclick], a[href]:not([href="#"]), input[type="submit"], input[type="button"]',
-            );
+            const links = Array.from(td.querySelectorAll<HTMLElement>(ACTION_LINK_SELECTOR));
             const text = extractCleanText(td);
-            if (link) {
-              const idx = boundLinks.push(link) - 1;
-              const btnLabel = normalizeSpace(link.textContent) || link.getAttribute('title') || text || 'Abrir';
-              return `<td><button type="button" class="btn btn-sm" data-sub-link="${idx}">${escHtml(btnLabel)}</button></td>`;
+            if (links.length > 0) {
+              const nonActionText = extractNonActionText(td);
+              const buttonsHtml = links
+                .map((link) => {
+                  const idx = boundLinks.push(link) - 1;
+                  const btnLabel = resolveActionLabel(link, nonActionText ? '' : text);
+                  return `<button type="button" class="btn btn-sm" data-sub-link="${idx}">${escHtml(btnLabel)}</button>`;
+                })
+                .join('');
+              if (nonActionText) {
+                return `<td><div class="subpage-cell-stack"><span class="subpage-cell-text">${escHtml(nonActionText)}</span><div class="subpage-cell-actions">${buttonsHtml}</div></div></td>`;
+              }
+              if (links.length === 1) {
+                return `<td>${buttonsHtml}</td>`;
+              }
+              return `<td><div class="subpage-cell-actions">${buttonsHtml}</div></td>`;
             }
             return `<td>${escHtml(text)}</td>`;
           });

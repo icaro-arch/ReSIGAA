@@ -1,16 +1,20 @@
 /**
- * Nível 3 — Interface Moderna da Turma Virtual / AVA (Shadow DOM) — Estética "Nocturne Dossier".
+ * Nível 3 — Interface Moderna da Turma Virtual / AVA (Shadow DOM) — Estética monocromática neutra.
  * Unifica Tópicos de Aula (ava-home), Boletim de Notas (ava-notas) e Subpáginas (ava-subpage).
  */
 import {
   consumePendingAvaNotice,
-  inferCourseMeta,
   isTopicDone,
   saveAvaSnapshot,
   toggleTopicDone,
 } from '@/src/core/course-meta';
 import { switchAvaTurma, triggerClick } from '@/src/core/jsf-bridge';
 import { enhanceLevel1ScheduleCodes } from '@/src/core/schedule-decoder';
+import {
+  getSessionTimerState,
+  type SessionTimerState,
+  watchSessionTimer,
+} from '@/src/core/session-timer';
 import { normalizeSpace } from '@/src/recon/util';
 import { escHtml, ICONS, toTitleCase } from '@/src/ui/design-tokens';
 import { type AvaMaterialItem, type AvaModel, parseAva } from '../parser';
@@ -22,11 +26,31 @@ import {
   setupParticipantesInteractions,
 } from './participantes';
 import {
+  type AvaSubpageKind,
+  detectAvaSubpageKind,
+  matchesAvaNavLabel,
+} from './subpages';
+import {
   buildBoletimView,
   buildEmptyTopicsView,
   buildSubpageView,
   buildTopicsView,
 } from './views';
+
+const sessionWatchers = new WeakMap<ShadowRoot, () => void>();
+
+function renderSessionWarning(state: SessionTimerState): string {
+  if (!state.isExpiringSoon) return '';
+  const text = state.isExpired
+    ? 'Sessão expirada'
+    : `Sessão: <strong class="mono">${escHtml(state.formatted)}</strong>`;
+  return `
+    <span class="ava-session-warning" id="ava-session-warning" role="status" aria-live="polite" title="Tempo restante da sessão no SIGAA">
+      ${ICONS.clock}
+      <span>${text}</span>
+    </span>
+  `;
+}
 
 export function mountAvaUI(
   doc: Document,
@@ -35,15 +59,18 @@ export function mountAvaUI(
   onToggleTheme: () => void,
   _onShowOriginal: () => void,
 ) {
+  sessionWatchers.get(shadow)?.();
+  sessionWatchers.delete(shadow);
+
   const model: AvaModel = parseAva(doc);
   shadow.host.setAttribute('data-theme', theme);
 
   // Salva snapshot local desta turma para enriquecer o card no Portal do Discente
   saveAvaSnapshot(model);
 
-  const meta = inferCourseMeta(model.codigoDisciplina, model.nomeDisciplina);
   const allMenuItems = model.menuGroups.flatMap((g) => g.items);
   const allMaterials: AvaMaterialItem[] = model.topicos.flatMap((t) => t.materiais);
+  const initialSession = getSessionTimerState(doc);
 
   let centerHtml = '';
   let subpageLinks: HTMLElement[] = [];
@@ -52,19 +79,22 @@ export function mountAvaUI(
     doc.querySelector('#conteudo legend, #conteudo caption, #conteudo h2:not(.sr-only), #conteudo h3:not(.sr-only)')
       ?.textContent,
   );
+  const isTopicsHome = Boolean(!model.boletim && (model.topicos.length > 0 || doc.querySelector('#formAva')));
+  const subpageKind: AvaSubpageKind = !model.boletim && !isTopicsHome ? detectAvaSubpageKind(doc) : 'generic';
   const isFreqPage = Boolean(
     !model.boletim &&
-      !model.topicos.length &&
-      !doc.querySelector('#formAva') &&
-      (doc.querySelector('#conteudo form[action*="FrequenciaAluno"]') ||
+      !isTopicsHome &&
+      (subpageKind === 'frequencia' ||
+        doc.querySelector('#conteudo form[action*="FrequenciaAluno"]') ||
         /mapa\s+de\s+freq[uü][eê]ncias/i.test(subpageTitleText) ||
         /Total de Faltas:/i.test(doc.querySelector('#conteudo')?.textContent ?? '')),
   );
   const isPartPage = Boolean(
     !model.boletim &&
-      !model.topicos.length &&
-      !doc.querySelector('#formAva') &&
-      (isParticipantesPage(doc.querySelector('#conteudo')) || /^participantes(\s*\(\d+\))?$/i.test(subpageTitleText)),
+      !isTopicsHome &&
+      (subpageKind === 'participantes' ||
+        isParticipantesPage(doc.querySelector('#conteudo')) ||
+        /^participantes(\s*\(\d+\))?$/i.test(subpageTitleText)),
   );
 
   if (model.boletim) {
@@ -80,6 +110,7 @@ export function mountAvaUI(
     participantesParsed = sub.participantes;
   }
 
+  const isSubpageOrBoletim = Boolean(model.boletim || (!model.topicos.length && !doc.querySelector('#formAva')));
   const hasLeft = model.menuGroups.length > 0;
   const hasRight = model.noticias.length > 0 || model.atividadesRecentes.length > 0;
   const layoutClass = !hasLeft ? 'ava-layout single-col' : hasRight ? 'ava-layout' : 'ava-layout no-right';
@@ -90,55 +121,56 @@ export function mountAvaUI(
     <style>${AVA_CSS}</style>
     <div class="app-shell">
       <header class="ava-topbar">
-        <div class="ava-topbar-left">
-          <button type="button" class="btn btn-sm" id="btn-portal">${ICONS.arrowLeft}<span>Voltar ao portal</span></button>
-          <span class="v-sep"></span>
-          <span class="course-pill" style="background:${meta.bgBadge};color:${meta.textBadge};">
-            <span>${escHtml(model.codigoDisciplina)} · ${escHtml(meta.area)}</span>
-          </span>
-          <div>
-            <h1 class="ava-course-title">${escHtml(toTitleCase(model.nomeDisciplina))}</h1>
-            <p class="ava-course-sub">${escHtml(model.subtituloTurma || model.semestreAtual)} · ${escHtml(meta.dept)}</p>
+        <div class="ava-topbar-inner">
+          <div class="ava-topbar-left">
+            <button type="button" class="btn btn-sm" id="btn-portal">${ICONS.arrowLeft}<span>Voltar ao portal</span></button>
+            ${
+              isSubpageOrBoletim && model.actions.avaHome
+                ? `<button type="button" class="btn btn-sm btn-ghost ava-topics-shortcut" id="btn-topbar-topics" title="Voltar aos tópicos da turma">${ICONS.book}<span>Tópicos</span></button>`
+                : ''
+            }
+            <span class="v-sep" aria-hidden="true"></span>
+            <span class="ava-code-tag mono">${escHtml(model.codigoDisciplina)}</span>
+            <div class="ava-course-copy">
+              <h1 class="ava-course-title">${escHtml(toTitleCase(model.nomeDisciplina))}</h1>
+              ${
+                model.subtituloTurma || model.semestreAtual
+                  ? `<p class="ava-course-sub">${escHtml(model.subtituloTurma || model.semestreAtual)}</p>`
+                  : ''
+              }
+            </div>
           </div>
-        </div>
 
-        <div class="ava-topbar-right">
-          ${
-            model.turmasDisponiveis.length > 1
-              ? `<select id="turma-select" class="turma-switcher" title="Trocar rapidamente de Turma Virtual">
-                  <option value="">Trocar turma (${model.turmasDisponiveis.length})…</option>
-                  ${model.turmasDisponiveis
-                    .map(
-                      (t) =>
-                        `<option value="${escHtml(t.idTurma)}" ${
-                          model.fullTitle.includes(t.codigo) ? 'selected' : ''
-                        }>${escHtml(t.codigo)} — ${escHtml(toTitleCase(t.nome))}</option>`,
-                    )
-                    .join('')}
-                </select>`
-              : ''
-          }
-          <button type="button" class="btn btn-icon" id="btn-theme" title="Alternar tema">
-            ${theme === 'dark' ? ICONS.sun : ICONS.moon}
-          </button>
-          ${
-            model.actions.sair
-              ? `<button type="button" class="btn btn-sm" id="btn-sair">${ICONS.logout}<span>Sair</span></button>`
-              : ''
-          }
+          <div class="ava-topbar-right">
+            <span id="ava-session-warning-slot">${renderSessionWarning(initialSession)}</span>
+            ${
+              model.turmasDisponiveis.length > 1
+                ? `<select id="turma-select" class="turma-switcher" title="Trocar rapidamente de Turma Virtual">
+                    <option value="">Trocar turma (${model.turmasDisponiveis.length})…</option>
+                    ${model.turmasDisponiveis
+                      .map(
+                        (t) =>
+                          `<option value="${escHtml(t.idTurma)}" ${
+                            model.fullTitle.includes(t.codigo) ? 'selected' : ''
+                          }>${escHtml(t.codigo)} — ${escHtml(toTitleCase(t.nome))}</option>`,
+                      )
+                      .join('')}
+                  </select>`
+                : ''
+            }
+            <button type="button" class="btn btn-icon" id="btn-theme" title="Alternar tema">
+              ${theme === 'dark' ? ICONS.sun : ICONS.moon}
+            </button>
+            ${
+              model.actions.sair
+                ? `<button type="button" class="btn btn-sm" id="btn-sair">${ICONS.logout}<span>Sair</span></button>`
+                : ''
+            }
+          </div>
         </div>
       </header>
 
       <div class="ava-wrap">
-        <div class="archival-banner">
-          <span class="banner-tag">${escHtml(model.codigoDisciplina)}</span>
-          <div class="mono" style="font-size:var(--fs-xs);color:var(--text-secondary);">
-            ${model.semestreAtual ? `Semestre ${escHtml(model.semestreAtual)}` : ''}
-            ${model.semestreAtual && model.topicos.length ? ' · ' : ''}
-            ${model.topicos.length ? `${model.topicos.length} tópicos` : ''}
-          </div>
-        </div>
-
         <div class="${layoutClass}">
           ${
             hasLeft
@@ -154,12 +186,19 @@ export function mountAvaUI(
                           ${g.items
                             .map((it) => {
                               const idx = allMenuItems.indexOf(it);
+                              const labelTrim = it.label.trim();
                               const isPrincipal = idx === 0 && model.topicos.length > 0 && !model.boletim;
-                              const isFreqItem = isFreqPage && /^frequ[eê]ncias?$/i.test(it.label.trim());
-                              const isPartItem = isPartPage && /^participantes$/i.test(it.label.trim());
-                              const isActiveItem = isPrincipal || isFreqItem || isPartItem;
+                              const isBoletimItem = Boolean(model.boletim) && /^(ver\s+)?notas|boletim$/i.test(labelTrim);
+                              const isFreqItem = isFreqPage && /^frequ[eê]ncias?$/i.test(labelTrim);
+                              const isPartItem = isPartPage && /^participantes$/i.test(labelTrim);
+                              const isDedicatedSubItem =
+                                !model.boletim &&
+                                !isTopicsHome &&
+                                matchesAvaNavLabel(subpageKind, labelTrim, subpageTitleText);
+                              const isActiveItem =
+                                isPrincipal || isBoletimItem || isFreqItem || isPartItem || isDedicatedSubItem;
                               return `
-                                <button type="button" class="nav-item ${isActiveItem ? 'is-active' : ''}" data-ava-menu="${idx}" style="${isActiveItem ? 'padding-left:0.72rem;' : ''}">
+                                <button type="button" class="nav-item ${isActiveItem ? 'is-active' : ''}" data-ava-menu="${idx}">
                                   <span>${escHtml(it.label)}</span>
                                 </button>
                               `;
@@ -256,6 +295,17 @@ export function mountAvaUI(
     if (model.actions.avaHome) triggerClick(model.actions.avaHome, 'Voltando à Turma...');
     else history.back();
   });
+  shadow.getElementById('btn-topbar-topics')?.addEventListener('click', () => {
+    if (model.actions.avaHome) triggerClick(model.actions.avaHome, 'Voltando aos tópicos...');
+  });
+
+  const sessionSlot = shadow.getElementById('ava-session-warning-slot');
+  if (sessionSlot) {
+    const stopSessionWatch = watchSessionTimer(doc, (nextSession) => {
+      sessionSlot.innerHTML = renderSessionWarning(nextSession);
+    });
+    sessionWatchers.set(shadow, stopSessionWatch);
+  }
   shadow.getElementById('btn-print-boletim')?.addEventListener('click', () => window.print());
   shadow.getElementById('btn-print-topicos')?.addEventListener('click', () =>
     triggerClick(model.actions.imprimirTopicos, 'Imprimindo...'),
