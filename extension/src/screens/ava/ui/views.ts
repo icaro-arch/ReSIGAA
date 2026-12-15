@@ -24,6 +24,13 @@ function materialBadge(kind: AvaMaterialItem['kind']): { label: string; cls: str
   }
 }
 
+/** Normaliza horários do SIGAA sem zero à esquerda (ex.: `0h0` -> `00h00`, `8h5` -> `08h05`). */
+function normalizeSigaaTimeText(text: string): string {
+  return text.replace(/\b(\d{1,2})h(\d{1,2})\b/g, (_match, h: string, m: string) => {
+    return `${h.padStart(2, '0')}h${m.padStart(2, '0')}`;
+  });
+}
+
 /** Extrai texto limpo sem vazar conteúdo de <script>, <style> ou controles ocultos. */
 function extractCleanText(el: Element): string {
   const clone = el.cloneNode(true) as Element;
@@ -134,7 +141,7 @@ export function buildTopicsView(model: AvaModel, allMaterials: AvaMaterialItem[]
                                   <span class="kind-tag ${badge.cls}">${badge.label}</span>
                                   <div class="material-info">
                                     <span class="material-name">${escHtml(m.label)}</span>
-                                    ${m.descricao ? `<span class="material-desc">${escHtml(m.descricao)}</span>` : ''}
+                                    ${m.descricao ? `<span class="material-desc">${escHtml(normalizeSigaaTimeText(m.descricao))}</span>` : ''}
                                   </div>
                                 </div>
                                 <button type="button" class="material-btn ${m.kind === 'task' ? 'is-task' : ''}" data-mat-idx="${matIdx}">

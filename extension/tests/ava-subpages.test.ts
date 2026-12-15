@@ -544,4 +544,28 @@ describe('AVA Sprint — Session Timer, Subpáginas Dedicadas, Topbar e Prototyp
     newTopicBtn.click();
     expect(topicSpy).toHaveBeenCalledOnce();
   });
+
+  it('buildTopicsView normaliza horários sem zero à esquerda (0h0 -> 00h00) com escHtml e permite quebra de linha em .material-desc', () => {
+    const { shadow } = mountBody(`
+      <div class="topico-aula">
+        <div class="titulo">Aula 03 — Tarefa</div>
+        <div class="conteudo">
+          <div class="item">
+            <a href="#" onclick="jsfcljs(1);return false;"><img src="/sigaa/img/tarefa.png" />Envio de Propostas</a>
+            <span class="descricao-item">Inicia em 16/10/2026 às 0h0 e finaliza em 23/10/2026 às 8h5 &lt;script&gt;alert(1)&lt;/script&gt;</span>
+          </div>
+        </div>
+      </div>
+    `);
+
+    const descEl = shadow.querySelector('.material-desc');
+    expect(descEl).not.toBeNull();
+    expect(descEl?.textContent).toContain('16/10/2026 às 00h00 e finaliza em 23/10/2026 às 08h05');
+    expect(descEl?.innerHTML).not.toContain('<script>');
+    expect(descEl?.innerHTML).toContain('&lt;script&gt;');
+
+    const styleText = shadow.querySelector('style')?.textContent ?? '';
+    expect(styleText).toMatch(/\.material-desc\s*\{[^}]*white-space:\s*normal;/);
+    expect(styleText).toMatch(/\.material-desc\s*\{[^}]*overflow-wrap:\s*anywhere;/);
+  });
 });

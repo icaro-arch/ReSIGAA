@@ -540,9 +540,9 @@ export const AVA_CSS = /* css */ `
     font-family: var(--font-sans);
     font-size: var(--fs-xs);
     color: var(--text-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
     max-width: 68ch;
   }
 

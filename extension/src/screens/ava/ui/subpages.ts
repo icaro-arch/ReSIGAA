@@ -113,8 +113,14 @@ function parseBrDateToIso(brDate: string): string | undefined {
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+function normalizeSigaaTimeText(text: string): string {
+  return text.replace(/\b(\d{1,2})h(\d{1,2})\b/g, (_match, h: string, m: string) => {
+    return `${h.padStart(2, '0')}h${m.padStart(2, '0')}`;
+  });
+}
+
 function extractTaskDeadlineInfo(periodo: string): { dateLabel: string; isoDate?: string } {
-  const clean = normalizeSpace(periodo);
+  const clean = normalizeSigaaTimeText(normalizeSpace(periodo));
   if (!clean) return { dateLabel: '' };
 
   // Padrão SIGAA: "de 16/10/2026 às 00h00 a 23/10/2026 às 23h59"
@@ -340,7 +346,7 @@ function parseTarefasList(conteudo: Element): ParsedTaskItem[] {
   for (const tr of rows) {
     const tds = Array.from(tr.querySelectorAll(':scope > td'));
     const title = extractCleanText(tds[titleIdx]) || 'Tarefa sem título';
-    const periodo = extractCleanText(tds[periodoIdx]);
+    const periodo = normalizeSigaaTimeText(extractCleanText(tds[periodoIdx]));
     const emGrupo = extractCleanText(tds[grupoIdx]);
     const notaMax = extractCleanText(tds[notaIdx]);
     const envios = extractCleanText(tds[enviosIdx]);
