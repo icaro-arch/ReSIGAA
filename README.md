@@ -1,54 +1,97 @@
-﻿# ReSIGAA — SIGAA Modernizado (UFC)
+﻿# ReSIGAA
 
-Extensão de navegador (Manifest V3 · WXT + TypeScript + Shadow DOM) para modernização visual progressiva e ferramentas de produtividade no SIGAA da UFC (`https://si3.ufc.br/sigaa/*`), preservando integralmente os formulários JSF e o estado de sessão (`javax.faces.ViewState`).
+Extensão de navegador para deixar o **SIGAA da UFC** (`si3.ufc.br/sigaa`) mais limpo, legível e prático no dia a dia — com modo escuro e claro, atalhos pensados para estudantes e sem quebrar o funcionamento original do sistema.
 
-Arquitetura completa em [docs/architecture.md](docs/architecture.md) e especificações do sistema visual em [DESIGN.md](DESIGN.md).
+> Projeto independente feito por estudante, sem vínculo oficial com a UFC. Tudo roda localmente no seu navegador, sem coleta de dados e sem alterar a forma como o SIGAA envia seus formulários.
 
-## Camadas de Interface
+---
 
-- **Nível 3 (Shadow DOM isolado):** Reconstrução completa de telas-chave sem remover o DOM original do SIGAA, em estética **monocromática fosca** nos temas **Dark** (`#0A0A0B` / `#121214`) e **Light** (`#F8F8F7` / `#FFFFFF`), com suporte responsivo para dispositivos móveis via injeção automática de `<meta name="viewport">` (`ensureViewportMeta`):
-  - **Portal do Discente:** cabeçalho compacto em linha única com busca rápida, dropdown de categorias, alternância de tema e **User Profile Popover** (`#user-popover`) reunindo passaporte acadêmico, documentos e atalhos da conta; agenda diária e semanal integrada com controle de faltas e grid de disciplinas em 3/2/1 colunas.
-  - **Turma Virtual (AVA):** tópicos de aula filtráveis, marcação de progresso local, quadro de avisos, Boletim Analytics com gráfico SVG, simulador de notas com regra da Avaliação Final (UFC), Mapa de Frequências e fallback para **Modo Formulário Nível 1** em subpáginas editáveis.
-  - **Progresso no Curso:** fluxograma interativo por períodos com grafo de pré/correquisitos, sincronização da Estrutura Curricular e planejador semestral local.
-  - **Login, Menu Principal e Aviso Pós-Login:** interfaces focadas nos temas escuro e claro (WCAG AA).
-- **Nível 1 (Camada Universal):** Folha de estilos escopada (`html.sigaa-level1-active`) aplicada automaticamente a telas legadas, formulários, tabelas, modais RichFaces/YUI e relatórios de impressão (`#relatorio-container`), com fluidez em telas estreitas (`390px`) e preservação da impressão original do sistema (`@media print`).
-- **Pílula Flutuante (`#sigaa-control-pill`):** Alternância rápida entre tema claro/escuro e entre a interface modernizada e o SIGAA original (`Ver Original`).
+## O que muda na prática
 
-## Ferramentas de Produtividade (QoL)
+- **Portal do Discente mais limpo:** agenda do dia, grade semanal com exportação em `.ics` (para Google Calendar ou Apple Calendar), cards de disciplinas com controle de faltas e integração com a frequência do AVA.
+- **Busca rápida (`Ctrl+K` / `⌘K`):** encontre documentos, telas e ações sem caçar em menus antigos. Também reconhece termos comuns de quem acabou de entrar (*atestado*, *histórico*, *declaração de vínculo*, *IRA*, *trancar*) e traduz códigos de horário da UFC (`35M12`, `24T34`, `6N12`).
+- **Cardápio do RU e Avisos do Portal:** cardápio do Restaurante Universitário (Fortaleza, Sobral, Quixadá, Russas e Crateús) integrado à agenda e sino de avisos no topo com contador de novos comunicados e favoritos salvos localmente.
+- **Turma Virtual (AVA) reorganizada:** tópicos filtráveis com marcação de revisão, telas dedicadas para Tarefas, Avaliações, Notícias, Plano de Curso, Participantes e Frequência, além de calculadora de notas com a regra oficial de Avaliação Final (AF) da UFC.
+- **Progresso no Curso em fluxograma:** grade interativa por período, destaque de pré-requisitos e equivalências, simulador de reprovação em cascata e planejador semestral.
+- **Mapa do Campus (Pici):** consulta rápida a blocos, salas, bibliotecas e RU clicando direto na sala da disciplina ou pelo botão no topo.
+- **Telas legadas + escape instantâneo:** formulários, tabelas e telas internas seguem o mesmo tema (preservando a impressão original do SIGAA). Se precisar ver a página exatamente como ela é, basta clicar em **Ver Original** na pílula no canto da tela.
+- **Backup local:** exporte ou importe em JSON seus eventos da agenda, faltas marcadas, tópicos revisados e avisos favoritados pelo menu do usuário.
 
-- **Tradutor de códigos de horário:** Decodifica códigos UFC (`35M12`, `24T34`, `6N12`, `246M34`) diretamente em tabelas Nível 1 (tooltips `<abbr>`), na busca `⌘K` e em campos de filtro por horário.
-- **Busca `⌘K` com sinônimos de calouros e Guia Acadêmico:** Mapeia termos naturais (*atestado*, *declaração de vínculo*, *IRA*, *faltas*, *trancar*, *histórico*) e disponibiliza um modal discreto com regras de aprovação/AF, limite de 25% de faltas em horas-aula e tradutor interativo.
-- **Cardápio do RU Multi-Campus:** Consulta somente leitura ao cardápio oficial do Restaurante Universitário (`ufc2012.ufc.br`) com seletor para Fortaleza, Sobral, Quixadá, Russas e Crateús.
-- **Mapa do Campus (Pici):** Modal interativo (`campus-map.ts` / `campus-map-modal.ts`) com mapa esquemático SVG, busca por blocos e serviços (CT, CC, RU, bibliotecas), atalho no cabeçalho, ações rápidas no `⌘K` e resolução automática de sala/bloco a partir dos cards e da agenda diária com link para o Google Maps.
+---
 
-## Setup e Desenvolvimento
+## Como instalar
 
-```powershell
-cd extension
+Você vai precisar de **Node.js 18+** instalado.
+
+```bash
+git clone https://github.com/icaro-arch/ReSIGAA.git
+cd ReSIGAA/extension
 npm install
-npm run compile      # checagem de tipos (tsc --noEmit)
-npm test             # suíte automatizada (Vitest + Happy-DOM)
-npm run build        # gera o bundle MV3 em extension/.output/chrome-mv3
+npm run build
 ```
 
-Para build Firefox: `npm run build:firefox`. Para desenvolvimento com reload automático: `npm run dev`.
+### Chrome, Edge, Brave ou Opera
 
-### Carregar / Recarregar no Chrome ou Edge
+1. Acesse `chrome://extensions` (ou `edge://extensions`).
+2. Ative o **Modo do desenvolvedor** no canto superior direito.
+3. Clique em **Carregar sem compactação** e selecione a pasta `extension/.output/chrome-mv3`.
 
-1. Abra `chrome://extensions` (ou `edge://extensions`) e ative o **Modo do desenvolvedor**.
-2. Clique em **Carregar sem compactação** e selecione `extension/.output/chrome-mv3`.
-3. Após novos builds (`npm run build`), clique no ícone de **Recarregar** no cartão da extensão.
+Sempre que atualizar o repositório, rode `npm run build` novamente e clique em **Recarregar** no cartão da extensão.
 
-## Estrutura
+### Firefox
+
+```bash
+npm run build:firefox
+```
+
+1. Acesse `about:debugging#/runtime/this-firefox`.
+2. Clique em **Carregar extensão temporária** e selecione o arquivo `extension/.output/firefox-mv2/manifest.json`.
+
+---
+
+## Privacidade e como funciona
+
+- **Sem servidores externos e sem telemetria:** suas anotações, eventos, faltas e preferências ficam apenas no armazenamento local do navegador.
+- **Sessão e formulários intactos:** a extensão não remove formulários nem forja requisições no SIGAA — os cliques na nova interface acionam os elementos nativos da página, preservando o `javax.faces.ViewState` e a sessão original.
+- **Consultas públicas somente-leitura:** a extensão acessa apenas o cardápio público do RU (`ufc2012.ufc.br`) e a página pública de notícias do portal (`si3.ufc.br/admin/public`), sempre sem enviar cookies da sua sessão.
+
+---
+
+## Desenvolvimento
+
+A extensão é feita em **TypeScript** com [WXT](https://wxt.dev/) (Manifest V3 para Chromium / Manifest V2 para Firefox), Shadow DOM para as telas reconstruídas e testes com **Vitest + Happy-DOM**.
+
+```bash
+cd extension
+npm run dev          # desenvolvimento com recarregamento automático (Chrome)
+npm run dev:firefox  # desenvolvimento no Firefox
+npm run compile      # checagem de tipos (tsc --noEmit)
+npm test             # suíte de testes automatizados
+npm run build        # build de produção (Chrome)
+npm run zip          # empacota o .zip pronto para distribuição
+```
+
+### Estrutura do repositório
 
 ```text
-extension/
-  entrypoints/   content.ts · background.ts · popup/ · recon/ (dashboard)
-  src/core/      detector · jsf-bridge · course-meta · ru-cardapio · schedule-decoder · freshman-guide · campus-map
-  src/recon/     sanitizer · serializer · fingerprint · jsf-events · anonymizer · flow-tracker · writer · idb
-  src/screens/   portal-discente · ava · progresso-curso · login · menu-principal · aviso-logon · progresso
-  src/ui/        design-tokens · global-theme · orchestrator · level1/
-  tests/         recon · level1 · qol · progresso-curso · screens · campus-map
-captures/        README do corpus local do modo Recon (capturas locais são ignoradas no Git)
-docs/            documentação de arquitetura
+ReSIGAA/
+├── extension/
+│   ├── entrypoints/   # content script, service worker, popup e dashboard
+│   ├── public/        # ícones e assets estáticos
+│   ├── src/
+│   │   ├── core/      # detecção de telas, ponte JSF, RU, notícias, mapa, .ics
+│   │   ├── screens/   # telas modernizadas (Portal, AVA, Progresso, Login...)
+│   │   ├── ui/        # tokens visuais, orquestrador e tema global (Nível 1)
+│   │   └── recon/     # utilitário opcional de inspeção de telas (Modo Desenvolvedor)
+│   └── tests/         # testes unitários e de integração
+├── docs/              # documentação técnica da arquitetura
+└── DESIGN.md          # guia visual e tokens do projeto
 ```
+
+Para detalhes técnicos sobre a arquitetura das camadas (Nível 1 / Nível 3) e a ponte com o JSF, consulte [docs/architecture.md](docs/architecture.md) e [DESIGN.md](DESIGN.md).
+
+---
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE) para mais detalhes.

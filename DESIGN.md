@@ -42,7 +42,7 @@ Fonte única exportada por `THEME_TOKENS` e `SCALE_TOKENS`.
 | `warning` | `#d9a45b` | `#a16207` | Avisos e alerta de limite (alerta contido) |
 | `danger` / `tertiary` | `#e56b6f` | `#b9383c` | Erros de validação e zona crítica (alerta contido) |
 | `danger-container` | `rgba(229, 107, 111, 0.14)` | `rgba(185, 56, 60, 0.10)` | Fundo de lista de erros |
-| `dept-{ck,cb,cd,eng,outros}` | Tons monocromáticos zinc/stone | Tons neutros escuros zinc/stone | Indicadores discretos (com `-text` e `-soft`) e `COURSE_PALETTE` neutra |
+| `dept-{ck,cb,cd,eng,outros}` *(depreciado)* | Tons monocromáticos zinc/stone | Tons neutros escuros zinc/stone | Mantidos apenas por compatibilidade interna junto à `COURSE_PALETTE`; não usar badges, bolinhas ou filtros por departamento (Matemática/Física/Computação) na grade de disciplinas ou na agenda |
 | `shadow-sm` / `shadow-md` | `0 1px 2px rgba(0, 0, 0, 0.4)` / `0 12px 32px rgba(0, 0, 0, 0.65)` | `0 1px 2px rgba(24, 24, 27, 0.06)` / `0 10px 28px rgba(24, 24, 27, 0.10)` | Exclusivo para modais, popovers, dropdowns e pílula flutuante |
 
 ## 3. Escalas (`SCALE_TOKENS`)
@@ -82,10 +82,13 @@ Em qualquer seletor contendo `rich-mpnl`, `rich-modalpanel`, `ThemeOfficeSubMenu
 
 ## 6. Componentes Nível 3
 
+- **Header único sem sidebar fixa:** barra superior em linha única com brasão UFC, busca `⌘K`, `Menu`, `Mapa do Campus`, sino de avisos, alternador de tema e seletor do usuário abrindo popover limpo com dados discentes e atalhos pessoais.
 - **Cards clicáveis:** card inteiro como alvo (`role="link"` ou `<button>`), mudança sutil de `border-color`/`background` sem `translateY`.
 - **Botão primário único:** um `.btn-primary` por formulário/bloco; ações secundárias usam `.btn` neutro ou `.btn-ghost`.
-- **Identificação de disciplina:** ponto circular de `8px` (`--turma-color` / `--slot-color`) antes do título; nunca usar cor de paleta clara como cor de texto.
-- **Estado vazio:** mensagem direta em uma linha explicando o motivo e o próximo passo (ex.: "AVA ainda não sincronizado").
+- **Identificação de disciplina:** títulos limpos na agenda e nos cards de disciplinas, sem bolinhas coloridas, códigos na frente ou badges/filtros de departamento; nunca usar cor de paleta clara como cor de texto.
+- **Estado vazio:** em listas ou telas vazias, usar mensagem direta em uma linha (ex.: `"Nenhum aviso favoritado"`). Blocos opcionais dentro de cards (como atualização/último material do AVA) devem ser **omitidos** quando não houver dados, em vez de exibir texto de estado vazio.
+- **Banner global de mensagens do SIGAA:** banner monocromático dispensável posicionado logo abaixo do header, com borda e ícone semântico contido (`danger`, `warning`, `success` ou neutro), sem auto-fechar e com trava de dispensa em `sessionStorage`.
+- **Indicador de avisos no header:** contador numérico compacto (limitado a `9+`) no canto do sino quando houver novos comunicados, zerado ao abrir o popover de avisos.
 
 ## 7. Padrões proibidos
 
