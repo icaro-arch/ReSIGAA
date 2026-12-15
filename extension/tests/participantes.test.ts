@@ -35,15 +35,15 @@ function buildParticipantesHtml(): string {
                     <td>
                       <img src="/sigaa/img/portal_turma/online.png" title="Usuário On-Line no SIGAA" />
                       <strong>
-                        <a href="https://si3.ufc.br/site/julio" target="_blank" title="Acesse a página pública deste docente">JULIO CESAR SILVA ARAUJO</a>
+                        <a href="https://si3.ufc.br/site/docente-exemplo" target="_blank" title="Acesse a página pública deste docente">RICARDO ALMEIDA SOUZA</a>
                       </strong><br />
                       Departamento: <em>DEPTO DE COMPUTACAO</em><br />
                       Formação: <em>DOUTORADO</em><br />
-                      E-mail: <em>julio@ufc.br</em><br />
+                      E-mail: <em>ricardo.docente@exemplo.edu.br</em><br />
                       Turma(s): <em>02A</em><br />
                     </td>
                     <td width="20">
-                      <a href="javascript://nop/" onclick="window.__msgCalls.push('julio');"><img src="/sigaa/img/email_go.png" title="Enviar Mensagem" alt="Enviar Mensagem" /></a>
+                      <a href="javascript://nop/" onclick="window.__msgCalls.push('ricardo');"><img src="/sigaa/img/email_go.png" title="Enviar Mensagem" alt="Enviar Mensagem" /></a>
                     </td>
                   </tr>
                 </tbody>
@@ -59,32 +59,32 @@ function buildParticipantesHtml(): string {
                     <td>
                       <img src="/sigaa/img/portal_turma/offline.png" title="Usuário Off-Line no SIGAA" />
                       <strong>
-                        ALEX CANDIDO MOURAO
-                        <a href="#" title="Visualizar Perfil" onclick="window.__perfilCalls.push('606243');document.getElementById('basePanelPerfil').innerHTML='<div><h1>Dados do Discente</h1><h1>Perfil</h1>Monitor de POO e entusiasta de compiladores.</div>';return false;"><img src="/sigaa/img/comprovante.png" title="Visualizar Perfil" /></a>
+                        LUCAS MENDES PEREIRA
+                        <a href="#" title="Visualizar Perfil" onclick="window.__perfilCalls.push('100101');document.getElementById('basePanelPerfil').innerHTML='<div><h1>Dados do Discente</h1><h1>Perfil</h1>Monitor de POO e entusiasta de compiladores.</div>';return false;"><img src="/sigaa/img/comprovante.png" title="Visualizar Perfil" /></a>
                       </strong><br />
                       Curso: <em>ENGENHARIA DE COMPUTAÇÃO</em><br />
-                      Matrícula: <em>606243</em><br />
-                      E-mail: <em>alex.candido@alu.ufc.br</em><br />
+                      Matrícula: <em>100101</em><br />
+                      E-mail: <em>lucas.teste@exemplo.edu.br</em><br />
                       Turma: <em>02A</em>
                     </td>
                     <td width="20">
-                      <a href="javascript://nop/" onclick="window.__msgCalls.push('alex');"><img src="/sigaa/img/email_go.png" title="Enviar Mensagem" /></a>
+                      <a href="javascript://nop/" onclick="window.__msgCalls.push('lucas');"><img src="/sigaa/img/email_go.png" title="Enviar Mensagem" /></a>
                     </td>
                     <td width="47"><img src="/sigaa/img/no_picture.png" alt="foto" /></td>
                     <td>
                       <img src="/sigaa/img/portal_turma/offline.png" title="Usuário Off-Line no SIGAA" />
                       <strong>
-                        AMANDA DA SILVA FACUNDO
+                        MARIANA COSTA OLIVEIRA
                         <a href="#" title="Visualizar Perfil"><img src="/sigaa/img/comprovante.png" title="Visualizar Perfil" /></a>
                         <span class="situacao">(TRANCADO)</span>
                       </strong><br />
                       Curso: <em>ENGENHARIA MECÂNICA</em><br />
-                      Matrícula: <em>599820</em><br />
-                      E-mail: <em>amanda@alu.ufc.br</em><br />
+                      Matrícula: <em>100202</em><br />
+                      E-mail: <em>mariana.teste@exemplo.edu.br</em><br />
                       Turma: <em>02A</em>
                     </td>
                     <td width="20">
-                      <a href="javascript://nop/" onclick="window.__msgCalls.push('amanda');"><img src="/sigaa/img/email_go.png" title="Enviar Mensagem" /></a>
+                      <a href="javascript://nop/" onclick="window.__msgCalls.push('mariana');"><img src="/sigaa/img/email_go.png" title="Enviar Mensagem" /></a>
                     </td>
                   </tr>
                   <tr class="even">
@@ -96,8 +96,8 @@ function buildParticipantesHtml(): string {
                         <a href="#" title="Visualizar Perfil"><img src="/sigaa/img/comprovante.png" title="Visualizar Perfil" /></a>
                       </strong><br />
                       Curso: <em>CIÊNCIA DA COMPUTAÇÃO</em><br />
-                      Matrícula: <em>601111</em><br />
-                      E-mail: <em>carlos@alu.ufc.br</em><br />
+                      Matrícula: <em>100303</em><br />
+                      E-mail: <em>carlos.teste@exemplo.edu.br</em><br />
                       Turma: <em>02B</em>
                     </td>
                     <td width="20">
@@ -144,21 +144,21 @@ describe('AVA Participantes — Parser, Diretório, Filtros e Modal de Perfil', 
     ]);
 
     const prof = parsed.sections[0]!.items[0]!;
-    expect(prof.name).toBe('Julio Cesar Silva Araujo');
+    expect(prof.name).toBe('Ricardo Almeida Souza');
     expect(prof.departamento).toBe('Depto de Computacao');
     expect(prof.formacao).toBe('Doutorado');
-    expect(prof.email).toBe('julio@ufc.br');
-    expect(prof.publicSiteUrl).toBe('https://si3.ufc.br/site/julio');
+    expect(prof.email).toBe('ricardo.docente@exemplo.edu.br');
+    expect(prof.publicSiteUrl).toBe('https://si3.ufc.br/site/docente-exemplo');
     expect(prof.hasCustomPhoto).toBe(true);
     expect(prof.isOnline).toBe(true);
     expect(prof.messageElement).not.toBeNull();
 
     const trancada = parsed.sections[1]!.items[1]!;
-    expect(trancada.name).toBe('Amanda da Silva Facundo');
-    expect(trancada.initials).toBe('AF');
+    expect(trancada.name).toBe('Mariana Costa Oliveira');
+    expect(trancada.initials).toBe('MO');
     expect(trancada.hasCustomPhoto).toBe(false);
     expect(trancada.situacao).toBe('Trancado');
-    expect(trancada.matricula).toBe('599820');
+    expect(trancada.matricula).toBe('100202');
     expect(trancada.curso).toBe('Engenharia Mecânica');
   });
 
@@ -169,15 +169,15 @@ describe('AVA Participantes — Parser, Diretório, Filtros e Modal de Perfil', 
 
     const msgClicks: string[] = [];
     const perfilClicks: string[] = [];
-    const julioMsgLink = document.querySelector<HTMLElement>('table.participantes a[onclick*="julio"]')!;
-    julioMsgLink.addEventListener('click', (e) => {
+    const profMsgLink = document.querySelector<HTMLElement>('table.participantes a[onclick*="ricardo"]')!;
+    profMsgLink.addEventListener('click', (e) => {
       e.preventDefault();
-      msgClicks.push('julio');
+      msgClicks.push('ricardo');
     });
-    const alexPerfilLink = document.querySelector<HTMLElement>('table.participantes a[title="Visualizar Perfil"]')!;
-    alexPerfilLink.addEventListener('click', (e) => {
+    const studentPerfilLink = document.querySelector<HTMLElement>('table.participantes a[title="Visualizar Perfil"]')!;
+    studentPerfilLink.addEventListener('click', (e) => {
       e.preventDefault();
-      perfilClicks.push('606243');
+      perfilClicks.push('100101');
       document.getElementById('basePanelPerfil')!.innerHTML =
         '<div><h1>Dados do Discente</h1><h1>Perfil</h1>Monitor de POO e entusiasta de compiladores.</div>';
     });
@@ -202,14 +202,14 @@ describe('AVA Participantes — Parser, Diretório, Filtros e Modal de Perfil', 
 
     // Busca por matrícula filtra apenas o aluno correspondente
     const searchInput = shadow.getElementById('part-search') as HTMLInputElement;
-    searchInput.value = '599820';
+    searchInput.value = '100202';
     searchInput.dispatchEvent(new Event('input', { bubbles: true }));
 
     const visibleAfterSearch = Array.from(shadow.querySelectorAll<HTMLElement>('[data-part-idx]')).filter(
       (el) => !el.hidden,
     );
     expect(visibleAfterSearch).toHaveLength(1);
-    expect(visibleAfterSearch[0]!.textContent).toContain('Amanda da Silva Facundo');
+    expect(visibleAfterSearch[0]!.textContent).toContain('Mariana Costa Oliveira');
     expect(shadow.getElementById('part-visible-count')?.textContent?.trim()).toBe('Exibindo 1 de 4');
 
     // Busca sem resultados exibe estado vazio e "Limpar filtros" restaura tudo
@@ -240,15 +240,15 @@ describe('AVA Participantes — Parser, Diretório, Filtros e Modal de Perfil', 
 
     // Botão Mensagem dispara link legado correspondente
     shadow.querySelector<HTMLElement>('[data-part-msg="0"]')?.click();
-    expect(msgClicks).toEqual(['julio']);
+    expect(msgClicks).toEqual(['ricardo']);
 
     // Botão Perfil abre modal no Shadow DOM, dispara AJAX legado e extrai bio do #basePanelPerfil
-    const alexProfileBtn = shadow.querySelector<HTMLElement>('[data-part-profile="1"]')!;
-    alexProfileBtn.click();
+    const studentProfileBtn = shadow.querySelector<HTMLElement>('[data-part-profile="1"]')!;
+    studentProfileBtn.click();
 
     const modal = shadow.getElementById('part-profile-modal')!;
     expect(modal.hidden).toBe(false);
-    expect(perfilClicks).toEqual(['606243']);
+    expect(perfilClicks).toEqual(['100101']);
 
     await vi.waitFor(() => {
       expect(shadow.getElementById('part-profile-bio')?.textContent).toBe(

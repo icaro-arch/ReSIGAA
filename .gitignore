@@ -4,6 +4,10 @@ extension/.wxt/
 *.log
 .playwright-mcp/
 backups/
-captures/*
-!captures/README.md
+captures/
+.agents/
+AGENTS.md
+.ignore
 .env*
+.DS_Store
+Thumbs.db
