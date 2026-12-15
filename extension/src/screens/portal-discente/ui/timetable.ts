@@ -71,12 +71,20 @@ export function renderTimetable(
     days.push({ key: 'SAB', label: 'SÁB' });
   }
 
-  const timeRanges = Array.from(
-    new Set([
-      ...turmas.flatMap((t) => t.slots.map((s) => `${s.inicio} – ${s.fim}`)),
-      ...recurringEvents.map((e) => `${e.inicio} – ${e.fim}`),
-    ]),
-  ).sort((a, b) => timeToMinutes(a.split(' – ')[0] ?? '') - timeToMinutes(b.split(' – ')[0] ?? ''));
+  const timeRangeSet = new Set<string>();
+  for (const t of turmas) {
+    for (const s of t.slots) {
+      timeRangeSet.add(`${s.inicio} – ${s.fim}`);
+    }
+  }
+  for (const e of recurringEvents) {
+    timeRangeSet.add(`${e.inicio} – ${e.fim}`);
+  }
+  const timeRanges: string[] = [];
+  for (const range of timeRangeSet) {
+    timeRanges.push(range);
+  }
+  timeRanges.sort((a, b) => timeToMinutes(a.split(' – ')[0] ?? '') - timeToMinutes(b.split(' – ')[0] ?? ''));
 
   const deadlinesHtml = avaDeadlines.length
     ? `
@@ -263,7 +271,9 @@ export function summarizeSchedule(t: TurmaItem): string {
     if (!list.includes(label)) list.push(label);
     groups.set(key, list);
   }
-  return Array.from(groups.entries())
-    .map(([range, ds]) => `${ds.join(', ')} · ${range}`)
-    .join(' / ');
+  const formattedParts: string[] = [];
+  for (const [range, ds] of groups.entries()) {
+    formattedParts.push(`${ds.join(', ')} · ${range}`);
+  }
+  return formattedParts.join(' / ');
 }

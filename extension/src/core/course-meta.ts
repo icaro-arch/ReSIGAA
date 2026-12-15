@@ -207,9 +207,12 @@ export function formatLocationDisplay(raw: string, activeDay?: Weekday): string 
   if (prefixedMulti) {
     const prefix = formatRoomPart(prefixedMulti[1]!);
     const rest = prefixedMulti[2]!;
-    const dayChunks = Array.from(
-      rest.matchAll(/\b(SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-]\s*([^/]+?)(?=\s*\/?\s*\b(?:SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-]|$)/gi),
-    );
+    const dayChunks: RegExpMatchArray[] = [];
+    for (const m of rest.matchAll(
+      /\b(SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-]\s*([^/]+?)(?=\s*\/?\s*\b(?:SEG|TER|QUA|QUI|SEX|SAB)\s*[:\-]|$)/gi,
+    )) {
+      dayChunks.push(m);
+    }
     if (dayChunks.length) {
       if (activeDay) {
         const match = dayChunks.find((m) => m[1]!.toUpperCase() === activeDay);
@@ -225,9 +228,12 @@ export function formatLocationDisplay(raw: string, activeDay?: Weekday): string 
   }
 
   // Ex.: "Seg- 717/LACT 1 Qua - 707/32"
-  const multiDayPairs = Array.from(
-    clean.matchAll(/\b(SEG|TER|QUA|QUI|SEX|SAB)\s*[-:]\s*(.+?)(?=\s+\b(?:SEG|TER|QUA|QUI|SEX|SAB)\s*[-:]|$)/gi),
-  );
+  const multiDayPairs: RegExpMatchArray[] = [];
+  for (const m of clean.matchAll(
+    /\b(SEG|TER|QUA|QUI|SEX|SAB)\s*[-:]\s*(.+?)(?=\s+\b(?:SEG|TER|QUA|QUI|SEX|SAB)\s*[-:]|$)/gi,
+  )) {
+    multiDayPairs.push(m);
+  }
   if (multiDayPairs.length) {
     if (activeDay) {
       const match = multiDayPairs.find((m) => m[1]!.toUpperCase() === activeDay);
@@ -331,12 +337,23 @@ function parseDeadlineDateParts(
   };
 }
 
+const MATERIAL_NOISE_RE =
+  /^adicionad[oa]\s+(arquivo|link|refer[êe]ncia|conte[úu]do|t[óo]pico|f[óo]rum|chat|enquete)|^nova\s+not[ií]cia|^novo\s+t[óo]pico/i;
+const REAL_DEADLINE_RE = /tarefa|avalia[çc][ãa]o|prova|exame|entrega|prazo/i;
+
+function isValidAvaDeadline(title: string, source?: AvaDeadlineItem['source']): boolean {
+  const clean = title.replace(/\s+/g, ' ').trim();
+  if (!clean || MATERIAL_NOISE_RE.test(clean)) return false;
+  if (source === 'tarefa' || source === 'avaliacao') return true;
+  return REAL_DEADLINE_RE.test(clean);
+}
+
 function normalizeDeadlines(items: AvaDeadlineItem[]): AvaDeadlineItem[] {
   const out: AvaDeadlineItem[] = [];
   const seen = new Set<string>();
   for (const item of items) {
     const title = item.title.replace(/\s+/g, ' ').trim();
-    if (!title) continue;
+    if (!isValidAvaDeadline(title, item.source)) continue;
     const parsed = parseDeadlineDateParts(item.dateLabel, item.isoDate);
     const dateKey = parsed.isoDate ?? parsed.dateLabel;
     if (!dateKey) continue;
@@ -387,6 +404,7 @@ export function saveAvaSnapshot(model: AvaModel, extraDeadlines?: AvaDeadlineIte
     if (!proximaAtividade) {
       proximaAtividade = `${act.data ? `${act.data} · ` : ''}${desc}`;
     }
+    if (!isValidAvaDeadline(desc, 'atividade')) continue;
     const parsed = parseDeadlineDateParts(act.data || desc);
     if (parsed.isoDate) {
       extractedDeadlines.push({
@@ -409,8 +427,16 @@ export function saveAvaSnapshot(model: AvaModel, extraDeadlines?: AvaDeadlineIte
   const existing = readJsonMap<AvaCourseSnapshot>(AVA_CACHE_KEY);
   const prev = existing[codigo];
 
+  const normalizedExtra: AvaDeadlineItem[] = [];
+  for (const dl of extraDeadlines ?? []) {
+    normalizedExtra.push({
+      ...dl,
+      source: dl.source ?? (/avalia|prova|exame/i.test(dl.title) ? 'avaliacao' : 'tarefa'),
+    });
+  }
+
   const mergedDeadlines = normalizeDeadlines([
-    ...(extraDeadlines ?? []),
+    ...normalizedExtra,
     ...extractedDeadlines,
     ...(prev?.deadlines ?? []),
   ]);
@@ -431,7 +457,7 @@ export function saveAvaSnapshot(model: AvaModel, extraDeadlines?: AvaDeadlineIte
     ultimoAviso: ultimoAviso ?? prev?.ultimoAviso,
     ultimoAvisoData: ultimoAviso ? ultimoAvisoData : prev?.ultimoAvisoData,
     ultimoAvisoId: ultimoAviso ? ultimoAvisoId : prev?.ultimoAvisoId,
-    deadlines: mergedDeadlines.length ? mergedDeadlines : prev?.deadlines,
+    deadlines: mergedDeadlines.length ? mergedDeadlines : undefined,
     officialFaltas,
     topicosCount: model.topicos.length || prev?.topicosCount || 0,
     materiaisCount: materiaisCount || prev?.materiaisCount || 0,
@@ -471,6 +497,7 @@ export function getAllAvaDeadlines(turmas: TurmaItem[] = []): AvaScheduledDeadli
     const courseName = courseNameByCode.get(code) ?? snap.nomeDisciplina;
     for (const dl of snap.deadlines) {
       if (!dl || !dl.title) continue;
+      if (!isValidAvaDeadline(dl.title, dl.source)) continue;
       out.push({
         ...dl,
         codigo: code,

@@ -5,6 +5,8 @@ import {
   applyOfficialAttendance,
   consumePendingAvaNotice,
   exportLocalBackupJson,
+  formatLocationDisplay,
+  getAllAvaDeadlines,
   getAvaSnapshot,
   getCourseAttendance,
   getCourseGradeCalc,
@@ -32,7 +34,7 @@ import {
   parseSessionSeconds,
   renderDailyTimeline,
 } from '../src/screens/portal-discente/ui/timeline';
-import { renderMonthCalendar, renderTimetable } from '../src/screens/portal-discente/ui/timetable';
+import { renderMonthCalendar, renderTimetable, summarizeSchedule } from '../src/screens/portal-discente/ui/timetable';
 
 function makePortalDocument(sessionTime = '01:30'): Document {
   const html = `<!DOCTYPE html><html><body>
@@ -589,5 +591,109 @@ describe('QoL Sprint — .ics, Prototype.js, Prazos AVA, Faltas Seguras, Sessão
     expect(
       shadow.querySelector('[data-att-card="CK0282"] [data-att-text]')?.textContent,
     ).toBe('4/16');
+  });
+
+  it('Prototype.js Array.from ($A retornando [] para Set/Map/iteradores) não quebra renderTimetable, summarizeSchedule nem Exportar .ics', () => {
+    const origArrayFrom = Array.from;
+    // Simula $A do Prototype.js que só lê objetos com .length numérico
+    (Array as unknown as { from: (it: unknown) => unknown[] }).from = (it: unknown) => {
+      if (it && typeof (it as { length?: unknown }).length === 'number') {
+        return origArrayFrom(it as ArrayLike<unknown>);
+      }
+      return [];
+    };
+
+    try {
+      const turmas: TurmaItem[] = [
+        {
+          idTurma: '101',
+          codigoDisciplina: 'CK0282',
+          nomeDisciplina: 'PROGRAMAÇÃO ORIENTADA A OBJETOS',
+          codigoTurma: '01',
+          local: 'Seg- 717/LACT 1 Qua - 707/32',
+          horarioRaw: 'SEG 10:00 - 12:00 QUA 10:00 - 12:00',
+          slots: [
+            { dia: 'SEG', inicio: '10:00', fim: '12:00' },
+            { dia: 'QUA', inicio: '10:00', fim: '12:00' },
+          ],
+          triggerEl: null,
+          calendarioEl: null,
+        },
+      ];
+      const colorMap = new Map([['101', '#a1a1aa']]);
+
+      expect(formatLocationDisplay('Seg- 717/LACT 1 Qua - 707/32', 'QUA')).toBe('Bloco 707 · Sala 32');
+      expect(summarizeSchedule(turmas[0]!)).toBe('Seg, Qua · 10:00–12:00');
+
+      const ttHtml = renderTimetable(turmas, colorMap, { showExportIcs: true });
+      expect(ttHtml).toContain('table class="timetable"');
+      expect(ttHtml).not.toContain('Horários não informados');
+      expect(ttHtml).toContain('10:00 – 12:00');
+      expect(ttHtml).toContain('id="btn-export-ics"');
+
+      const doc = makePortalDocument();
+      const host = doc.createElement('div');
+      doc.body.appendChild(host);
+      const shadow = host.attachShadow({ mode: 'open' });
+      mountPortalDiscenteUI(doc, shadow, 'dark', () => {});
+      shadow.getElementById('hub-mode-week')!.click();
+      expect(shadow.getElementById('hub-body')?.querySelector('table.timetable')).toBeTruthy();
+      expect(shadow.getElementById('btn-export-ics')).toBeTruthy();
+    } finally {
+      Array.from = origArrayFrom;
+    }
+  });
+
+  it('filtra logs de upload/material de atividadesRecentes e cache antigo, mantendo apenas prazos reais', () => {
+    // Simula cache antigo poluído por versões anteriores
+    localStorage.setItem(
+      'sigaa_nocturne_ava_cache_v1',
+      JSON.stringify({
+        CK0282: {
+          codigo: 'CK0282',
+          nomeDisciplina: 'PROGRAMAÇÃO ORIENTADA A OBJETOS',
+          topicosCount: 3,
+          materiaisCount: 4,
+          updatedAt: Date.now(),
+          deadlines: [
+            {
+              title: 'Adicionado arquivo Gabarito - Segunda Chamada - POO.pdf',
+              dateLabel: '11/12/2026',
+              isoDate: '2026-12-11',
+              source: 'atividade',
+            },
+            {
+              title: 'Entrega da Lista 4',
+              dateLabel: '18/12/2026',
+              isoDate: '2026-12-18',
+              source: 'tarefa',
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(getAllAvaDeadlines().map((d) => d.title)).toEqual(['Entrega da Lista 4']);
+
+    saveAvaSnapshot(
+      makeSampleAvaModel({
+        atividadesRecentes: [
+          { data: '11/12/2026', descricao: 'Adicionado arquivo Gabarito - Segunda Chamada - POO.pdf' },
+          { data: '11/12/2026', descricao: 'Adicionado link Slides Aula 10' },
+          { data: '12/12/2026', descricao: 'Nova notícia cadastrada' },
+          { data: '19/12/2026', descricao: 'Entrega do Projeto Final' },
+        ],
+      }),
+      [{ title: 'Prova AF', dateLabel: '22/12/2026', isoDate: '2026-12-22' }],
+    );
+
+    const snap = getAvaSnapshot('CK0282');
+    const titles = snap?.deadlines?.map((d) => d.title) ?? [];
+    expect(titles).not.toContain('Adicionado arquivo Gabarito - Segunda Chamada - POO.pdf');
+    expect(titles).not.toContain('Adicionado link Slides Aula 10');
+    expect(titles).not.toContain('Nova notícia cadastrada');
+    expect(titles).toContain('Entrega da Lista 4');
+    expect(titles).toContain('Entrega do Projeto Final');
+    expect(titles).toContain('Prova AF');
   });
 });
