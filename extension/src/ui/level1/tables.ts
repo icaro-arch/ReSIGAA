@@ -1,6 +1,8 @@
 export const LEVEL1_TABLES_CSS = /* css */ `
   html.sigaa-level1-active table:is(.listagem, .listing, .visualizacao, .participantes, .tabelaRelatorio) {
     width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     border-collapse: collapse !important;
     border: 0 !important;
     background: transparent !important;
@@ -26,7 +28,7 @@ export const LEVEL1_TABLES_CSS = /* css */ `
     font-weight: 600 !important;
     border: 0 !important;
     border-bottom: 1px solid var(--sg-border-subtle) !important;
-    padding: var(--sg-s-2) var(--sg-s-3) !important;
+    padding: var(--sg-s-2) clamp(6px, 0.9vw, 12px) !important;
   }
 
   html.sigaa-level1-active :is(table.tabelaRelatorio th, #relatorio-container thead th) :is(span, strong, b, p, div, font) {
@@ -40,7 +42,7 @@ export const LEVEL1_TABLES_CSS = /* css */ `
     font-size: var(--sg-fs-sm) !important;
     border: 0 !important;
     border-bottom: 1px solid var(--sg-border) !important;
-    padding: var(--sg-s-2) var(--sg-s-3) !important;
+    padding: var(--sg-s-2) clamp(6px, 0.9vw, 12px) !important;
     vertical-align: middle !important;
   }
 

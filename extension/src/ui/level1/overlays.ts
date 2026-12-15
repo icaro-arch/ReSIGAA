@@ -335,15 +335,51 @@ export const LEVEL1_OVERLAYS_CSS = /* css */ `
     width: 34px !important;
     height: 34px !important;
     margin: 0 !important;
+    padding: 0 !important;
     border-radius: var(--sg-radius-sm) !important;
-    border: 1px solid var(--sg-border) !important;
+    border: 1px solid var(--sg-border-field) !important;
     background-color: var(--sg-bg-elevated) !important;
+    text-decoration: none !important;
     transition: background-color 0.14s ease, border-color 0.14s ease !important;
+  }
+
+  html:is(.sigaa-level1-active, .sigaa-level3-active) #mensagem a[onclick*="buscarDestinatario"] img {
+    width: 0 !important;
+    height: 0 !important;
+    opacity: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+  }
+
+  html:is(.sigaa-level1-active, .sigaa-level3-active) #mensagem a[onclick*="buscarDestinatario"]::before {
+    content: "" !important;
+    display: block !important;
+    width: 16px !important;
+    height: 16px !important;
+    flex-shrink: 0 !important;
+    background-color: var(--sg-text-primary) !important;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E") !important;
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E") !important;
+    -webkit-mask-repeat: no-repeat !important;
+    mask-repeat: no-repeat !important;
+    -webkit-mask-position: center !important;
+    mask-position: center !important;
+    -webkit-mask-size: contain !important;
+    mask-size: contain !important;
   }
 
   html:is(.sigaa-level1-active, .sigaa-level3-active) #mensagem a[onclick*="buscarDestinatario"]:hover {
     background-color: var(--sg-bg-hover) !important;
     border-color: var(--sg-border-strong) !important;
+  }
+
+  html:is(.sigaa-level1-active, .sigaa-level3-active) #mensagem a[onclick*="buscarDestinatario"]:focus-visible {
+    outline: 2px solid var(--sg-focus-ring) !important;
+    outline-offset: 2px !important;
   }
 
   html:is(.sigaa-level1-active, .sigaa-level3-active) #mensagem :is(table.enviaMsg tfoot, table.enviaMsg tfoot tr, table.enviaMsg tfoot td) {

@@ -1,6 +1,8 @@
 export const LEVEL1_FORMS_CSS = /* css */ `
   html.sigaa-level1-active table.formulario {
     width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     border-collapse: collapse !important;
     border: 0 !important;
     background-color: transparent !important;
@@ -27,12 +29,25 @@ export const LEVEL1_FORMS_CSS = /* css */ `
     background-color: transparent !important;
     border: 0 !important;
     padding: var(--sg-s-2) var(--sg-s-3) !important;
+    min-width: 0 !important;
   }
 
   html.sigaa-level1-active table.formulario td {
     background-color: transparent !important;
     border: 0 !important;
     padding: var(--sg-s-2) var(--sg-s-3) !important;
+    min-width: 0 !important;
+  }
+
+  html.sigaa-level1-active table.formulario td:has(> input:is([type="radio"], [type="checkbox"]):only-child) {
+    width: 28px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    padding-right: 0 !important;
+  }
+
+  html.sigaa-level1-active body > form > table.formulario td:has(> input:is([type="text"], [type="search"])) {
+    width: 100% !important;
   }
 
   html.sigaa-level1-active tfoot,
@@ -223,6 +238,7 @@ export const LEVEL1_FORMS_CSS = /* css */ `
     background-color: transparent !important;
     background-image: none !important;
     white-space: nowrap !important;
+    width: 1% !important;
   }
 
   html.sigaa-level1-active :is(span.info, span.fontePequena, .ajuda) {

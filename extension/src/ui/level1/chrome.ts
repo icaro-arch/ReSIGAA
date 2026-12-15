@@ -54,8 +54,10 @@ export const LEVEL1_CHROME_CSS = /* css */ `
   }
 
   html.sigaa-level1-active #cabecalho {
+    position: static !important;
     border-bottom: 1px solid var(--sg-border) !important;
-    margin-bottom: var(--sg-s-6) !important;
+    margin: 0 0 var(--sg-s-6) !important;
+    padding: 0 !important;
     height: auto !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -65,10 +67,12 @@ export const LEVEL1_CHROME_CSS = /* css */ `
   }
 
   html.sigaa-level1-active #info-sistema {
+    position: static !important;
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
     gap: var(--sg-s-2) var(--sg-s-4) !important;
+    margin: 0 !important;
     padding: var(--sg-s-2) 0 !important;
     border-bottom: 1px solid var(--sg-border) !important;
     height: auto !important;
@@ -96,6 +100,7 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     font-weight: 400 !important;
     color: var(--sg-text-secondary) !important;
     margin: 0 !important;
+    flex: 1 1 260px !important;
   }
 
   html.sigaa-level1-active #tempoSessao {
@@ -105,6 +110,8 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     margin-left: auto !important;
     position: static !important;
     float: none !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
   }
 
   html.sigaa-level1-active #info-sistema .sair-sistema {
@@ -135,9 +142,11 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     width: auto !important;
     max-width: 100% !important;
     min-width: 0 !important;
+    flex: 0 1 auto !important;
     height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
+    box-sizing: border-box !important;
   }
 
   html.sigaa-level1-active #menu-usuario ul {
@@ -149,7 +158,9 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     margin: 0 !important;
     padding: 0 !important;
     width: auto !important;
+    max-width: 100% !important;
     height: auto !important;
+    box-sizing: border-box !important;
     background: none !important;
     background-image: none !important;
   }
@@ -216,6 +227,17 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     opacity: 1 !important;
   }
 
+  html.sigaa-level1-active #menu-usuario li.off a {
+    color: var(--sg-text-muted) !important;
+    cursor: not-allowed !important;
+  }
+
+  html.sigaa-level1-active #menu-usuario li.off a:hover {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    color: var(--sg-text-muted) !important;
+  }
+
   html.sigaa-level1-active #info-usuario {
     order: 1 !important;
     flex: 1 1 260px !important;
@@ -268,6 +290,7 @@ export const LEVEL1_CHROME_CSS = /* css */ `
     border: 1px solid var(--sg-border-subtle) !important;
     border-radius: var(--sg-radius-md) !important;
     padding: clamp(14px, 3vw, 24px) !important;
+    margin: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
@@ -277,11 +300,16 @@ export const LEVEL1_CHROME_CSS = /* css */ `
   }
 
   html.sigaa-level1-active #corpo:not(:has(#conteudo)),
-  html.sigaa-level1-active #conteudo-principal:not(:has(#conteudo)),
-  html.sigaa-level1-active:not(.sigaa-l1-report) body > form:not(:empty),
-  html.sigaa-level1-active:not(.sigaa-l1-report) body > table:not(.rich-mp-content-table) {
+  html.sigaa-level1-active #conteudo-principal:not(:has(#conteudo)) {
     max-width: min(1240px, 100%) !important;
     margin: var(--sg-s-6) auto !important;
+  }
+
+  html.sigaa-level1-active:not(.sigaa-l1-report) body > form:not(:empty),
+  html.sigaa-level1-active:not(.sigaa-l1-report) body > table:not(.rich-mp-content-table) {
+    width: calc(100% - var(--sg-s-6)) !important;
+    max-width: min(1240px, calc(100% - var(--sg-s-6))) !important;
+    margin: var(--sg-s-4) auto !important;
   }
 
   html.sigaa-level1-active :is(#conteudo, #corpo, #conteudo-principal) > h2,
