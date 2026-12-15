@@ -3,6 +3,7 @@
  * Unifica Tópicos de Aula (ava-home), Boletim de Notas (ava-notas) e Subpáginas (ava-subpage).
  */
 import {
+  type AvaDeadlineItem,
   consumePendingAvaNotice,
   isTopicDone,
   saveAvaSnapshot,
@@ -28,6 +29,7 @@ import {
 import {
   type AvaSubpageKind,
   detectAvaSubpageKind,
+  extractAvaSubpageDeadlines,
   matchesAvaNavLabel,
 } from './subpages';
 import {
@@ -65,8 +67,15 @@ export function mountAvaUI(
   const model: AvaModel = parseAva(doc);
   shadow.host.setAttribute('data-theme', theme);
 
-  // Salva snapshot local desta turma para enriquecer o card no Portal do Discente
-  saveAvaSnapshot(model);
+  // Salva snapshot local desta turma (incluindo prazos extraídos de Tarefas/Avaliações/Plano) para a Home
+  const subKind = detectAvaSubpageKind(doc);
+  const subDeadlines: AvaDeadlineItem[] = extractAvaSubpageDeadlines(doc).map((d) => ({
+    title: d.title,
+    dateLabel: d.dateLabel,
+    isoDate: d.isoDate,
+    source: subKind === 'tarefas' ? 'tarefa' : 'avaliacao',
+  }));
+  saveAvaSnapshot(model, subDeadlines);
 
   const allMenuItems = model.menuGroups.flatMap((g) => g.items);
   const allMaterials: AvaMaterialItem[] = model.topicos.flatMap((t) => t.materiais);
